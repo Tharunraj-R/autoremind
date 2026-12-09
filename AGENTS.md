@@ -94,3 +94,13 @@ Daily at 9:00 AM IST.
 - Manual enable and disable controls work.
 - Setup instructions are complete.
 - Live sending remains disabled until approved.
+
+## Android SMS gateway rules
+
+- The native Java application in `apps/android-gateway/` is an optional local SMS gateway; preserve the Python WhatsApp service and its existing GitHub workflow.
+- Local SMS starts disabled and only becomes enabled from the user's explicit Start action after recipient consent and runtime SMS permission.
+- Never send actual SMS from tests. Inject/mock `SmsTransport` in automated tests.
+- Persist the local calendar-day reservation before calling Android SMS APIs; failed or uncertain outcomes do not retry that day.
+- Restore eligible alarms after reboot/time changes. Android exact-alarm, Doze, force-stop, permission, cellular, SIM and carrier constraints apply.
+- Local and future cloud schedule modes must never operate concurrently. Cloud commands must be authenticated, short-lived, replay protected, device-bound, and restricted to locally approved content/recipient.
+- Do not wire or deploy a cloud relay, enable a remote trigger, or permit arbitrary remote SMS requests without explicit approval.

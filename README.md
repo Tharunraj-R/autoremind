@@ -88,3 +88,84 @@ Meta may charge for WhatsApp messages under current account, market, category, a
 - **Missing settings:** verify secret/variable names and that the API version is explicitly set.
 - **HTTP error or timeout:** verify Meta permissions, number ID, recipient eligibility, template name/language, and account limits. Errors do not include response bodies or credentials; ambiguous outcomes are not retried.
 - **Accepted but not received:** API acceptance is not delivery confirmation. Check Meta message status and recipient eligibility/consent.
+
+## Meta delivery status webhook (local receiver)
+
+Configure these values in the private local `.env` file (or inject them from a secret manager): `META_APP_SECRET` (used to verify POST signatures) and `WEBHOOK_VERIFY_TOKEN` (a private token you choose and enter in Meta). Never commit `.env` or share either value. Both are required; the server fails closed if either is missing.
+
+Start the receiver from the repository root. It listens only on `127.0.0.1:5000`, with Flask debug mode and the automatic reloader disabled. It has no message sending endpoint.
+
+```powershell
+Copy-Item .env.example .env # only if .env does not already exist
+# Edit .env locally and set META_APP_SECRET and WEBHOOK_VERIFY_TOKEN.
+.\.venv\Scripts\python.exe -m src.webhook
+```
+
+In a separate PowerShell window, start a Cloudflare Quick Tunnel manually:
+
+```powershell
+cloudflared tunnel --url http://127.0.0.1:5000
+```
+
+In Meta Developer Platform, set the callback URL to the temporary `https://….trycloudflare.com/webhook` URL printed by cloudflared, enter the exact `WEBHOOK_VERIFY_TOKEN`, and subscribe to WhatsApp message status events (`messages`). Complete verification while the receiver and tunnel are running. Quick Tunnel URLs change between sessions; neither a tunnel nor server is started automatically by another project process.
+
+The receiver checks `X-Hub-Signature-256` with HMAC-SHA256 against the raw request bytes. It accepts requests up to 1 MiB and rejects larger bodies. Valid signed WhatsApp events are acknowledged, while logs contain only known status names and bounded numeric diagnostic codes. Application code does not log query strings, tokens, phone numbers, message content, event IDs, or raw payloads. `GET /health` returns only `{"status":"ok"}`. The Flask development server is intended for local diagnosis; persistent public operation requires a secured production WSGI deployment and secret management. Webhook events do not trigger sends, retries, or changes to the daily reservation.
+
+`src.webhook` loads the repository-root `.env` when imported and does not replace environment variables already set by the shell or hosting platform. Startup fails closed if either webhook secret is missing. Signature checks compute HMAC-SHA256 using the exact raw request body bytes before JSON parsing, the App Secret encoded as UTF-8, and compare the lowercase hexadecimal digest after requiring the exact `sha256=` prefix and 64 lowercase hex characters. Comparison is constant-time. Logs report only one of `SIGNATURE_HEADER_MISSING`, `SIGNATURE_FORMAT_INVALID`, `SIGNATURE_DIGEST_MISMATCH`, or `SIGNATURE_VALID`; they never include signature material or request data. POST diagnostics also include the fixed endpoint, body length, event category (`messages` or `statuses`), delivery status, and HTTP response status. Failed delivery events may include bounded numeric Meta error codes. Werkzeug access logging is disabled to avoid printing the verification token in a GET URL.
+
+For local diagnosis, run from the repository root. Start the receiver in one PowerShell window:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.webhook
+```
+
+In a second PowerShell window, send four synthetic requests to `127.0.0.1` using the private `.env` secret. This does not contact Meta or the Cloudflare tunnel and prints only scenario names and HTTP statuses:
+
+```powershell
+.\.venv\Scripts\python.exe .\scripts\diagnose_webhook_signature.py
+```
+
+Expected results are HTTP 200 for the valid synthetic signature and HTTP 401 for missing, malformed, and mismatched signatures. Check the receiver terminal for the matching safe reason codes. Never paste secrets, signature values, or real payloads into logs or support requests.
+
+
+## Native Android SMS gateway
+
+`apps/android-gateway/` is a separate native Java/XML application inside this repository. It does not replace the Python WhatsApp backend or its GitHub Actions schedule. Android local scheduling is offline and uses `AlarmManager` in the `Asia/Kolkata` time zone. SMS is disabled until the user starts it in the app and grants the requested permissions. Recipient number, message, schedule, consent, enable state, SIM preference, local day reservation, and attempt history are stored in app-private preferences. No phone number or SMS content is sent to the Python backend.
+
+### Development setup and build
+
+The module targets compile SDK 37 (already installed), Android Build Tools 36.0.0, AGP 9.1.1, Gradle 9.3.1, and Java 25 to run Gradle. Java source/bytecode compatibility is 17. Minimum Android version is API 26. Set `JAVA_HOME` to `D:\Android\Studio\jbr`, `ANDROID_HOME` to `D:\Android\Sdk`, and `GRADLE_USER_HOME` to `D:\Android\Gradle`. Run commands from `apps/android-gateway/`:
+
+```powershell
+..\..\.venv\Scripts\python.exe -m pytest -q
+.\gradlew.bat --version
+.\gradlew.bat :app:dependencies
+.\gradlew.bat :app:testDebugUnitTest
+.\gradlew.bat :app:lintDebug
+.\gradlew.bat :app:assembleDebug
+```
+
+The debug APK is generated at `apps/android-gateway/app/build/outputs/apk/debug/app-debug.apk`. APK installation is manual: copy it to the phone, enable installation for the file manager/browser used, then open it. Do not install or enable automation until consent, recipient, SIM, carrier charges, and device restrictions are understood.
+
+### Permissions and operation
+
+The application requests `SEND_SMS`, reboot notification, exact-alarm access, and `READ_PHONE_STATE` only when the user asks to choose a SIM. It does not request contacts, location, incoming SMS, storage/media, accessibility, or internet access. Android 12+ requires the user to allow exact alarms in system settings. SMS runtime permission is requested when Start is pressed or before a confirmed test send. Refusing permission leaves automation stopped. A dual-SIM list is shown when available and permission is granted; otherwise Android's default SMS subscription is used.
+
+To start, enter the recipient in international format, review/edit the message and daily time, check the consent box, and choose **Start Automation**. The status changes to Running only after the configuration has been saved and the alarm scheduled. **Stop Automation** cancels the scheduled alarm. **Send Test SMS** always shows a confirmation that it sends a real SMS and may incur carrier charges. It uses the configured recipient/message and does not change the recurring schedule. Attempt history records local handoff and later SMS sent/delivery callbacks; carrier delivery reports may be unavailable. The counter is not a delivery guarantee.
+
+The app reserves the local date synchronously before transmission, makes no blind retries, and skips accumulated missed days. A failed/ambiguous attempt consumes that day's reservation. Reboot and time-zone/time changes reschedule enabled automation. Android may delay exact alarms due to revoked permission, force-stop, battery policies, device shutdown, missing cellular service, SIM removal, or OEM restrictions. Keep the phone powered, connected to cellular service, and allow AutoRemind to run in the background. A scheduled local alarm requires no internet or laptop.
+
+### Cloud integration boundary and security
+
+Cloud scheduling is not implemented or enabled. The future design is GitHub Actions → existing Python backend → authenticated HTTPS relay → Android Gateway outbound authenticated polling. The relay would issue device-bound commands with unique IDs, short expiry, and replay protection; the Android side would accept only the locally approved recipient/message and reserve the local date before sending. Durable command-ID storage, authentication, TLS validation, key rotation/Android Keystore credentials, stale-command rejection, and atomic local/cloud mode exclusion are required before any remote SMS feature is connected. There is no public endpoint and no arbitrary-message command path in this local-only build. No provider, account, or relay has been selected or deployed. Do not run both schedules for the same recipient.
+
+### Android troubleshooting
+
+- **No scheduled status:** verify consent, valid international recipient/message, SMS permission, and exact-alarm access.
+- **Time appears delayed:** inspect Android exact-alarm permission and battery/background restrictions; this app cannot override force-stop or a powered-off phone.
+- **No SMS or failed attempt:** check SIM readiness/default SIM, carrier plan, cellular signal, SMS capability, and app permission; calling Android's API does not guarantee carrier submission or delivery.
+- **SIM selector is absent:** connect/activate multiple SIMs and use its optional Phone state permission. The default SIM remains available if permission is declined.
+- **No retry after a failed attempt:** this is deliberate duplicate protection. Resolve the outcome and wait for the next local day; do not clear the reservation when the prior outcome is ambiguous.
+- **Build tools missing:** the wrapper downloads Gradle and AGP dependencies on first build. Keep Gradle cache on D: and use the normal approved development network.
+
+Carrier charges and any future cloud hosting costs depend on the operator and services selected. Local mode has no recurring cloud component.

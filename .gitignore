@@ -8,3 +8,37 @@ __pycache__/
 logs/
 *.log
 .vscode/
+**/.gradle/
+**/build/
+**/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+apps/android-gateway/signing.properties
+apps/android-gateway/release/
+
+# Environment and credentials
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+keystore.properties
+signing.properties
+local.properties
+
+# Android build files
+.gradle/
+**/build/
+*.apk
+*.aab
+release/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+

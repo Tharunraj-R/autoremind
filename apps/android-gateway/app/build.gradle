@@ -1,0 +1,52 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.autoremind.gateway'
+    compileSdk 37
+
+    def releaseStoreFile = System.getenv('AUTOREMIND_RELEASE_STORE_FILE')
+    def releaseStorePassword = System.getenv('AUTOREMIND_RELEASE_STORE_PASSWORD')
+    def releaseKeyAlias = System.getenv('AUTOREMIND_RELEASE_KEY_ALIAS')
+    def releaseKeyPassword = System.getenv('AUTOREMIND_RELEASE_KEY_PASSWORD')
+
+    signingConfigs {
+        release {
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    defaultConfig {
+        applicationId 'com.autoremind.gateway'
+        minSdk 26
+        targetSdk 35
+        versionCode 10000
+        versionName '1.0.0'
+        testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.returnDefaultValues = true }
+
+    buildTypes {
+        release {
+            boolean releaseTaskRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+            if (releaseTaskRequested && !(releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword)) {
+                throw new GradleException('Release signing variables are required. See apps/android-gateway/README.md.')
+            }
+            if (releaseStoreFile && releaseStorePassword && releaseKeyAlias && releaseKeyPassword) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
