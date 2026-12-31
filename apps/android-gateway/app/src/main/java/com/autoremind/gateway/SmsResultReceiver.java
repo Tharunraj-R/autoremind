@@ -4,20 +4,24 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.telephony.SmsManager;
-import android.util.Log;
 
 public final class SmsResultReceiver extends BroadcastReceiver {
     public static final String ACTION_SENT = "com.autoremind.gateway.SMS_SENT";
     public static final String ACTION_DELIVERED = "com.autoremind.gateway.SMS_DELIVERED";
+
+    @SuppressWarnings("InlinedApi") // A compile-time constant, safe on older versions.
     @Override public void onReceive(Context context, Intent intent) {
+        ReminderStore store = new ReminderStore(context);
+        Reminder r = store.get(intent.getIntExtra(ReminderScheduler.EXTRA_ID, -1));
+        String label = r == null ? "" : r.title();
         if (ACTION_DELIVERED.equals(intent.getAction())) {
-            String result = SmsCallbackStatus.deliveryResult(getResultCode(), android.app.Activity.RESULT_OK);
-            new ReminderPreferences(context).addResult(result);
-            Log.i("AutoRemind", result);
-        } else {
-            String result = SmsCallbackStatus.sentResult(getResultCode(), android.app.Activity.RESULT_OK, SmsManager.RESULT_ERROR_NONE);
-            new ReminderPreferences(context).addResult(result);
-            Log.i("AutoRemind", result);
+            store.addResult(label, SmsCallbackStatus.deliveryResult(getResultCode(), android.app.Activity.RESULT_OK));
+            return;
         }
+        int code = getResultCode();
+        store.addResult(label, SmsCallbackStatus.sentResult(code, android.app.Activity.RESULT_OK, SmsManager.RESULT_ERROR_NONE));
+        if (r == null) return;
+        if (code == android.app.Activity.RESULT_OK) Notifications.sent(context, r);
+        else Notifications.failure(context, r, context.getString(R.string.carrier_failed, code));
     }
 }

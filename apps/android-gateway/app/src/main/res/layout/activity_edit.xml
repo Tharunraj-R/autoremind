@@ -1,0 +1,34 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:fitsSystemWindows="true">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp" android:paddingTop="18dp" android:text="@string/edit_title" android:textColor="@color/text_primary" android:textSize="26sp" android:textStyle="bold"/>
+<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><ScrollView android:id="@+id/editScroll" android:layout_width="match_parent" android:layout_height="match_parent" >
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingBottom="24dp">
+<TextView android:id="@+id/lockedText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="@string/locked_while_running" android:textColor="@color/warning" android:visibility="gone"/>
+<LinearLayout style="@style/Card" >
+<TextView style="@style/Section" android:text="@string/recipient_section" />
+<EditText android:id="@+id/nameInput" style="@style/Input" android:hint="@string/name_hint" android:inputType="textCapWords" android:maxLength="30" android:importantForAutofill="no"/>
+<EditText android:id="@+id/recipientInput" style="@style/Input" android:hint="@string/recipient_hint" android:inputType="phone" android:autofillHints="phone"/>
+<CheckBox android:id="@+id/consentCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:buttonTint="@color/primary" android:text="@string/consent_confirmation" android:textColor="@color/text_primary"/>
+</LinearLayout><LinearLayout style="@style/Card" >
+<TextView style="@style/Section" android:text="@string/message_section" />
+<EditText android:id="@+id/messageInput" style="@style/Input" android:gravity="top" android:hint="@string/message_hint" android:inputType="textCapSentences|textMultiLine" android:minLines="3" android:importantForAutofill="no"/>
+<TextView android:id="@+id/lengthText" style="@style/Body"/>
+<Button android:id="@+id/presetButton" style="@style/Ghost" android:text="@string/use_template" />
+</LinearLayout><LinearLayout style="@style/Card" >
+<TextView style="@style/Section" android:text="@string/schedule_section" /><Button android:id="@+id/timeButton" style="@style/Ghost" android:text="@string/app_name" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+<ToggleButton android:id="@+id/day0" style="@style/Chip" android:textOn="@string/day0" android:textOff="@string/day0" android:text="@string/day0"/>
+<ToggleButton android:id="@+id/day1" style="@style/Chip" android:textOn="@string/day1" android:textOff="@string/day1" android:text="@string/day1"/>
+<ToggleButton android:id="@+id/day2" style="@style/Chip" android:textOn="@string/day2" android:textOff="@string/day2" android:text="@string/day2"/>
+<ToggleButton android:id="@+id/day3" style="@style/Chip" android:textOn="@string/day3" android:textOff="@string/day3" android:text="@string/day3"/>
+<ToggleButton android:id="@+id/day4" style="@style/Chip" android:textOn="@string/day4" android:textOff="@string/day4" android:text="@string/day4"/>
+<ToggleButton android:id="@+id/day5" style="@style/Chip" android:textOn="@string/day5" android:textOff="@string/day5" android:text="@string/day5"/>
+<ToggleButton android:id="@+id/day6" style="@style/Chip" android:textOn="@string/day6" android:textOff="@string/day6" android:text="@string/day6"/>
+</LinearLayout>
+<Button android:id="@+id/endDateButton" style="@style/Ghost" android:text="@string/no_end_date" />
+<TextView style="@style/Body" android:text="@string/end_date_help" />
+<Button android:id="@+id/simButton" style="@style/Ghost" android:text="@string/choose_sim" />
+<Spinner android:id="@+id/simSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:minHeight="48dp" android:visibility="gone"/>
+</LinearLayout><Button android:id="@+id/saveButton" style="@style/Primary" android:text="@string/save" /><Button android:id="@+id/testButton" style="@style/Ghost" android:text="@string/send_test_sms" /><Button android:id="@+id/deleteButton" style="@style/Ghost" android:text="@string/delete" />
+</LinearLayout>
+</ScrollView></FrameLayout>
+</LinearLayout>

@@ -6,39 +6,24 @@ Where the app goes next. Phases are ordered by dependency and have no dates. Onl
 
 A reminder assistant that is obvious at a glance, never sends twice by accident, and never sends to someone who has not agreed.
 
-## Shipped in Android 2.0
+## Shipped in Android 3.0
 
-- Home, Setup and History tabs with a dark visual theme.
-- Countdown ring, next-message preview and readiness checklist.
-- Repeat days, optional end date, `{days}` countdown placeholder and skip next send.
-- Message templates and an SMS segment counter.
-- Colour-coded attempt history.
-- Strictly one scheduled attempt per day: the "Allow another today" override is removed.
-- Editing the recipient number withdraws consent until it is confirmed again.
+- Up to 10 reminders, each with its own recipient, consent, schedule and history label.
+- One scheduled attempt per number per day.
+- Sent and failed notifications, and "Mark as done".
+- Home screen widget, Quick Settings pause tile, Tamil and English.
+- Subscription renewal tracker with on-phone alerts.
+- Countdown, repeat days, end date, `{days}`, skip next, templates and in-app update.
 
-## Phase 1: prove it on real phones
+## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.
-- Notify the sender when a send fails or the plan completes.
-- Add instrumented UI tests with a fake SMS transport.
+- Have a Tamil speaker review the translation.
+- Record consent date and method.
+- Light theme and accessibility pass (TalkBack, contrast, touch targets).
+- Instrumented UI tests with a fake SMS transport.
 
 **Done when:** a week of scheduled sends on a test phone matches the history, with no duplicates.
-
-## Phase 2: faster to use
-
-- Home screen widget with the countdown.
-- Quick Settings tile to pause and resume.
-- Tamil and English interface.
-- Light theme and accessibility pass (TalkBack, contrast, touch targets).
-
-## Phase 3: more than one reminder
-
-- Several reminders, each with its own recipient, consent record, schedule and history.
-- Reservation keyed by reminder and date, plus a global daily send limit.
-- Consent record with date and method, and one-tap withdrawal.
-- Migration that keeps the current single reminder and its reservation.
-
-**Done when:** no reminder can send without its own current consent.
 
 ## Phase 4: cloud and WhatsApp in one view
 

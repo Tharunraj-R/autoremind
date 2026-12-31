@@ -22,6 +22,13 @@ public final class Scheduling {
         return !day.equals(skipDate);
     }
 
+    private static final long DELIVERY_GRACE_MILLIS = 10 * 60_000L;
+
+    /** False just after an alarm was due, so re-arming cannot replace a delayed one still on its way. */
+    public static boolean safeToRearm(long armedAt, long now) {
+        return armedAt > now || now - armedAt > DELIVERY_GRACE_MILLIS;
+    }
+
     /** Like nextOccurrence, but never returns the date that already used its one attempt. */
     public static ZonedDateTime nextUnreserved(Instant now, int hour, int minute, ZoneId zone,
                                                int daysMask, LocalDate endDate, LocalDate skipDate, LocalDate reservedDate) {

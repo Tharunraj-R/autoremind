@@ -1,0 +1,201 @@
+package com.autoremind.gateway;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.telephony.SmsMessage;
+import android.telephony.SubscriptionInfo;
+import android.telephony.SubscriptionManager;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.ToggleButton;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Creates or edits one reminder. A running reminder is read-only until stopped. */
+public final class EditActivity extends Activity {
+    private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41;
+    private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
+    private ReminderStore store;
+    private Reminder draft;
+    private EditText name, phone, message;
+    private CheckBox consent;
+    private Spinner sims;
+    private String consentPhone = "";
+    private boolean locked;
+    private final List<Integer> subscriptionIds = new ArrayList<>();
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setContentView(R.layout.activity_edit);
+        store = new ReminderStore(this);
+        Reminder saved = store.get(getIntent().getIntExtra(ReminderScheduler.EXTRA_ID, 0));
+        draft = saved != null ? saved : new Reminder();
+        if (state != null) {
+            try { draft = Reminder.fromJson(new JSONObject(state.getString("draft", ""))); }
+            catch (JSONException ignored) { }
+        }
+        locked = saved != null && saved.enabled;
+        name = findViewById(R.id.nameInput); phone = findViewById(R.id.recipientInput); message = findViewById(R.id.messageInput);
+        consent = findViewById(R.id.consentCheck); sims = findViewById(R.id.simSpinner);
+        name.setText(draft.name); phone.setText(draft.phone); message.setText(draft.message); consent.setChecked(draft.consent);
+        consentPhone = draft.phone;
+
+        Ui.click(this, R.id.timeButton, () -> new TimePickerDialog(this, (view, h, m) -> { draft.hour = h; draft.minute = m; refresh(); },
+                draft.hour, draft.minute, true).show());
+        for (int i = 0; i < DAY_IDS.length; i++) {
+            int bit = 1 << i;
+            ToggleButton chip = findViewById(DAY_IDS[i]);
+            chip.setChecked((draft.days & bit) != 0);
+            chip.setOnCheckedChangeListener((button, checked) -> draft.days = checked ? draft.days | bit : draft.days & ~bit);
+        }
+        Ui.click(this, R.id.endDateButton, this::pickEndDate);
+        Ui.click(this, R.id.presetButton, this::pickTemplate);
+        Ui.click(this, R.id.simButton, () -> {
+            if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, PHONE_PERMISSION);
+            else updateSims();
+        });
+        Ui.click(this, R.id.testButton, this::confirmTest);
+        Ui.click(this, R.id.saveButton, this::save);
+        Ui.click(this, R.id.deleteButton, () -> new AlertDialog.Builder(this).setTitle(R.string.delete).setMessage(R.string.delete_reminder_help)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
+                    ReminderScheduler.cancel(this, draft.id);
+                    store.delete(draft.id);
+                    ReminderWidget.refresh(this);
+                    finish();
+                }).show());
+        consent.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) consentPhone = phone.getText().toString().trim();
+        });
+        // Consent belongs to one recipient, so editing the number withdraws it.
+        phone.addTextChangedListener(afterChange(() -> {
+            if (!phone.getText().toString().trim().equals(consentPhone)) consent.setChecked(false);
+        }));
+        message.addTextChangedListener(afterChange(this::refresh));
+        updateSims();
+        refresh();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        read();
+        state.putString("draft", draft.toJson().toString());
+    }
+
+    private static TextWatcher afterChange(Runnable action) {
+        return new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) { action.run(); }
+        };
+    }
+
+    private void read() {
+        draft.name = name.getText().toString().trim();
+        draft.phone = phone.getText().toString().trim();
+        draft.message = message.getText().toString().trim();
+        draft.consent = consent.isChecked();
+        if (sims.getVisibility() == View.VISIBLE && sims.getSelectedItemPosition() >= 0 && sims.getSelectedItemPosition() < subscriptionIds.size())
+            draft.sim = subscriptionIds.get(sims.getSelectedItemPosition());
+    }
+
+    private void save() {
+        read();
+        if (!Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
+        if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
+        if (!store.save(draft)) { Ui.toast(this, R.string.settings_save_failed); return; }
+        finish();
+    }
+
+    private void refresh() {
+        String rendered = MessageTemplate.render(message.getText().toString(), LocalDate.now(Scheduling.INDIA), draft.endDate);
+        int[] length = SmsMessage.calculateLength(rendered, false);
+        ((TextView) findViewById(R.id.lengthText)).setText(getString(R.string.length_info, message.length(), length == null ? 1 : length[0]));
+        ((Button) findViewById(R.id.timeButton)).setText(String.format(Locale.ROOT, "%02d:%02d", draft.hour, draft.minute));
+        ((Button) findViewById(R.id.endDateButton)).setText(draft.endDate == null
+                ? getString(R.string.no_end_date) : getString(R.string.end_date, draft.endDate.format(Ui.date())));
+        findViewById(R.id.lockedText).setVisibility(locked ? View.VISIBLE : View.GONE);
+        findViewById(R.id.saveButton).setVisibility(locked ? View.GONE : View.VISIBLE);
+        findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
+        for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.consentCheck, R.id.messageInput, R.id.presetButton,
+                R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
+        for (int id : DAY_IDS) lock(id);
+    }
+    private void lock(int id) {
+        View view = findViewById(id);
+        view.setEnabled(!locked);
+        view.setAlpha(locked ? 0.5f : 1f);
+    }
+
+    private void pickEndDate() {
+        LocalDate shown = draft.endDate != null ? draft.endDate : LocalDate.now(Scheduling.INDIA).plusDays(7);
+        DatePickerDialog dialog = new DatePickerDialog(this, (view, y, m, d) -> { draft.endDate = LocalDate.of(y, m + 1, d); refresh(); },
+                shown.getYear(), shown.getMonthValue() - 1, shown.getDayOfMonth());
+        dialog.setButton(DatePickerDialog.BUTTON_NEUTRAL, getString(R.string.remove_end_date), (d, w) -> { draft.endDate = null; refresh(); });
+        dialog.show();
+    }
+    private void pickTemplate() {
+        String[] templates = {getString(R.string.template_original), getString(R.string.template_polite), getString(R.string.template_countdown)};
+        new AlertDialog.Builder(this).setTitle(R.string.templates_title).setItems(templates, (d, which) -> message.setText(templates[which])).show();
+    }
+
+    private void confirmTest() {
+        read();
+        int problem = Ui.contentProblem(draft);
+        if (problem != 0) { Ui.toast(this, problem); return; }
+        new AlertDialog.Builder(this).setTitle(R.string.send_real_sms).setMessage(R.string.test_sms_warning)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.send_sms, (d, w) -> sendTest()).show();
+    }
+    private void sendTest() {
+        if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
+        String label = draft.title();
+        String text = MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate);
+        SmsAttempt.send(new AndroidSmsTransport(this, -1), true, draft.consent, draft.phone, text, draft.sim < 0 ? null : draft.sim,
+                new SmsTransport.Callback() {
+                    @Override public void onSubmitted() { store.addResult(label, "Test SMS handed to Android API"); Ui.toast(EditActivity.this, R.string.api_accepted); }
+                    @Override public void onFailure(String reason) { store.addResult(label, "Test SMS failed: " + reason); Ui.toast(EditActivity.this, R.string.test_failed); }
+                });
+    }
+
+    @SuppressWarnings("MissingPermission") private void updateSims() {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            List<SubscriptionInfo> active = getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
+            if (active == null || active.size() < 2) return;
+            List<String> labels = new ArrayList<>();
+            subscriptionIds.clear();
+            for (SubscriptionInfo info : active) {
+                labels.add(getString(R.string.sim_label, info.getDisplayName(), info.getSimSlotIndex() + 1));
+                subscriptionIds.add(info.getSubscriptionId());
+            }
+            sims.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
+            sims.setSelection(Math.max(0, subscriptionIds.indexOf(draft.sim)));
+            sims.setVisibility(View.VISIBLE);
+        } catch (SecurityException ignored) {
+            sims.setVisibility(View.GONE);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(requestCode, perms, results);
+        if (requestCode != PHONE_PERMISSION) return;
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) updateSims();
+        else Ui.toast(this, R.string.sim_permission_needed);
+    }
+}

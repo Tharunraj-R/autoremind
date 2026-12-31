@@ -1,16 +1,31 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `2.0.0` and version code `20000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `3.0.0` and version code `30000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
-- **Home:** countdown to the next send, message preview, readiness checklist (tap an item to fix it), Start, Stop and Skip next send.
-- **Setup:** recipient and consent, message and templates, time, repeat days, end date, SIM and test SMS. Fields are locked while automation is running.
+- **Home:** countdown to the soonest send, a card per reminder (Start, Stop, Skip next, Mark as done, Edit), Pause all and a readiness checklist.
+- **Editor:** name, number and consent, message and templates, time, repeat days, end date, SIM and test SMS. Stop a reminder before editing it.
+- **Subs:** subscriptions with renewal alerts on this phone only. No SMS is sent.
 - **History:** handoff and failure totals and recent attempts.
+- **Settings:** English or Tamil (Android 13+), updates and notes.
+- **Outside the app:** home screen countdown widget, Quick Settings pause tile, and notifications for sent and failed reminders.
 
-Write `{days}` in the message to insert the days left until the end date. Automation stops by itself after the last send day. Changing the recipient number clears the consent box.
+Up to 10 reminders, each with its own consent. A number receives at most one scheduled SMS per day, even if several reminders use it. Changing a number clears its consent. Write `{days}` to count down to the end date.
 
 Future plans are in [docs/ROADMAP.md](../../docs/ROADMAP.md).
+
+## Releases and in-app update
+
+**Setup → Check for updates** reads the latest release of the public repository `Tharunraj-R/autoremind-releases`, which holds APKs only. Android asks for confirmation before installing and accepts only an APK signed with the same key as the installed app. Internet is used only for this check and download.
+
+To publish, raise `versionCode` and `versionName` in `app/build.gradle`, then run from the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Install
+```
+
+It asks for the keystore password, builds and verifies the signed APK, publishes release `android-v<version>` if you give a GitHub token (fine-grained, Contents read and write, release repository only), and with `-Install` installs it on the connected phone.
 
 ## Create and protect the permanent signing key
 

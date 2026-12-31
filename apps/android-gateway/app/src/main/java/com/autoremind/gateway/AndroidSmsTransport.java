@@ -15,7 +15,12 @@ import java.util.List;
 
 public final class AndroidSmsTransport implements SmsTransport {
     private final Context context;
-    public AndroidSmsTransport(Context context) { this.context = context.getApplicationContext(); }
+    private final int reminderId;
+    /** Results are attributed to this reminder; pass -1 for a test message. */
+    public AndroidSmsTransport(Context context, int reminderId) {
+        this.context = context.getApplicationContext();
+        this.reminderId = reminderId;
+    }
     @SuppressWarnings("deprecation")
     @Override public void send(String recipient, String message, Integer subscriptionId, Callback callback) {
         try {
@@ -47,10 +52,10 @@ public final class AndroidSmsTransport implements SmsTransport {
             ArrayList<PendingIntent> delivered = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 Intent sentIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_SENT);
-                sentIntent.putExtra("part", i);
+                sentIntent.putExtra("part", i).putExtra(ReminderScheduler.EXTRA_ID, reminderId);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
                 sent.add(PendingIntent.getBroadcast(context, (int) (System.nanoTime() + i), sentIntent, flags));
-                Intent deliveredIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_DELIVERED);
+                Intent deliveredIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_DELIVERED).putExtra(ReminderScheduler.EXTRA_ID, reminderId);
                 delivered.add(PendingIntent.getBroadcast(context, (int) (System.nanoTime() + i + parts.size()), deliveredIntent, flags));
             }
             manager.sendMultipartTextMessage(recipient, null, parts, sent, delivered);

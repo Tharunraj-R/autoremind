@@ -4,111 +4,82 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
-import android.app.TimePickerDialog;
+import android.app.LocaleManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.LocaleList;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.telephony.SmsMessage;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.widget.LinearLayout;
-import android.widget.ToggleButton;
 import android.provider.Settings;
-import android.content.pm.PackageManager;
-import android.telephony.SubscriptionInfo;
-import android.telephony.SubscriptionManager;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 
 public final class MainActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41;
-    private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
-    private static final int[] PAGES = {R.id.pageHome, R.id.pageSetup, R.id.pageHistory};
-    private static final int[] TABS = {R.id.tabHome, R.id.tabSetup, R.id.tabHistory};
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE, dd MMM 'at' hh:mm a 'IST'", Locale.ENGLISH);
-
-    private ReminderPreferences prefs;
-    private EditText phone, message;
-    private CheckBox consent;
-    private Spinner sims;
+    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42;
+    private static final int[] PAGES = {R.id.pageHome, R.id.pageSubs, R.id.pageHistory, R.id.pageSettings};
+    private static final int[] TABS = {R.id.tabHome, R.id.tabSubs, R.id.tabHistory, R.id.tabSettings};
+    private ReminderStore store;
     private CountdownRingView ring;
-    private int hour = 9, minute = 0;
-    private boolean testWaitingForPermission, active;
-    private ZonedDateTime due;
-    private final List<Integer> subscriptionIds = new ArrayList<>();
+    private ZonedDateTime soonest;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            if (due != null && !due.toInstant().isAfter(Instant.now())) refresh();
+            if (soonest != null && !soonest.toInstant().isAfter(Instant.now())) refresh();
             else updateRing();
             ticker.postDelayed(this, 1000);
         }
     };
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state); setContentView(R.layout.activity_main);
-        prefs = new ReminderPreferences(this);
-        phone = findViewById(R.id.recipientInput); message = findViewById(R.id.messageInput);
-        consent = findViewById(R.id.consentCheck); sims = findViewById(R.id.simSpinner); ring = findViewById(R.id.ring);
-        phone.setText(prefs.recipient()); message.setText(prefs.message()); consent.setChecked(prefs.consent());
-        hour = prefs.hour(); minute = prefs.minute();
-        for (int i = 0; i < TABS.length; i++) { int page = i; click(TABS[i], () -> showPage(page)); }
+        super.onCreate(state);
+        setContentView(R.layout.activity_main);
+        store = new ReminderStore(this);
+        ring = findViewById(R.id.ring);
+        for (int i = 0; i < TABS.length; i++) { int page = i; Ui.click(this, TABS[i], () -> showPage(page)); }
         showPage(state == null ? 0 : state.getInt("page"));
-        click(R.id.timeButton, () -> new TimePickerDialog(this, (view, h, m) -> { hour = h; minute = m; saveDraft(); refresh(); }, hour, minute, true).show());
-        for (int i = 0; i < DAY_IDS.length; i++) {
-            ToggleButton chip = findViewById(DAY_IDS[i]);
-            chip.setChecked((prefs.days() & (1 << i)) != 0);
-            chip.setOnCheckedChangeListener((button, checked) -> { prefs.setDays(selectedDays()); refresh(); });
-        }
-        click(R.id.endDateButton, this::pickEndDate);
-        click(R.id.presetButton, this::pickTemplate);
-        click(R.id.startButton, this::startAutomation);
-        click(R.id.stopButton, () -> { prefs.setEnabled(false); ReminderScheduler.cancel(this); refresh(); });
-        click(R.id.skipButton, this::toggleSkip);
-        click(R.id.testButton, this::confirmTest);
-        click(R.id.clearButton, () -> new AlertDialog.Builder(this).setTitle(R.string.clear_history).setMessage(R.string.clear_history_warning)
-                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.clear, (d, w) -> { prefs.clearHistory(); refresh(); }).show());
-        consent.setOnCheckedChangeListener((button, checked) -> {
-            prefs.setConsent(checked);
-            if (!checked && prefs.enabled()) { prefs.setEnabled(false); ReminderScheduler.cancel(this); }
+        Ui.click(this, R.id.addReminderButton, () -> {
+            if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
+            else edit(0);
+        });
+        Ui.click(this, R.id.pauseButton, () -> {
+            store.setPaused(!store.paused());
+            store.addResult("", store.paused() ? "Paused all reminders" : "Resumed reminders");
+            ReminderScheduler.syncAll(this, true);
             refresh();
         });
-        // Consent belongs to one recipient, so editing the number withdraws it.
-        phone.addTextChangedListener(afterChange(() -> {
-            if (!phone.getText().toString().trim().equals(prefs.recipient())) consent.setChecked(false);
-            refresh();
-        }));
-        message.addTextChangedListener(afterChange(this::refresh));
-        click(R.id.simButton, () -> {
-            if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, PHONE_PERMISSION);
-            else updateSims();
-        });
-        click(R.id.checkDetails, () -> showPage(1));
-        click(R.id.checkConsent, () -> showPage(1));
-        click(R.id.checkSms, () -> { if (!smsGranted()) requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); });
-        click(R.id.checkAlarm, () -> { if (!ReminderScheduler.hasExactAlarmAccess(this)) openExactAlarmSettings(); });
-        click(R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
-        updateSims();
+        Ui.click(this, R.id.addSubButton, () -> editSubscription(new Subscription()));
+        Ui.click(this, R.id.clearButton, () -> new AlertDialog.Builder(this).setTitle(R.string.clear_history).setMessage(R.string.clear_history_warning)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.clear, (d, w) -> { store.clearHistory(); refresh(); }).show());
+        Ui.click(this, R.id.checkSms, () -> requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION));
+        Ui.click(this, R.id.checkAlarm, this::openExactAlarmSettings);
+        Ui.click(this, R.id.checkNotify, this::askNotifications);
+        Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        ((TextView) findViewById(R.id.versionText)).setText(getString(R.string.version_info, AppUpdater.installedVersion(this)));
+        Ui.click(this, R.id.updateButton, this::checkForUpdate);
+        findViewById(R.id.languageButton).setVisibility(Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
+        Ui.click(this, R.id.languageButton, this::chooseLanguage);
     }
-    @Override protected void onResume() { super.onResume(); refresh(); ticker.post(tick); }
-    @Override protected void onPause() { ticker.removeCallbacks(tick); saveDraft(); super.onPause(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        // A force stop cancels alarms without telling the app, so restore them whenever it is opened.
+        ReminderScheduler.syncAll(this, false);
+        refresh();
+        ticker.post(tick);
+    }
+    @Override protected void onPause() { ticker.removeCallbacks(tick); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         for (int i = 0; i < PAGES.length; i++) if (findViewById(PAGES[i]).getVisibility() == View.VISIBLE) state.putInt("page", i);
@@ -119,183 +90,203 @@ public final class MainActivity extends Activity {
             findViewById(TABS[i]).setSelected(i == page);
         }
     }
-    private void click(int id, Runnable action) { findViewById(id).setOnClickListener(v -> action.run()); }
-    private static TextWatcher afterChange(Runnable action) {
-        return new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override public void afterTextChanged(Editable s) { action.run(); }
-        };
-    }
-    private int selectedDays() {
-        int mask = 0;
-        for (int i = 0; i < DAY_IDS.length; i++) if (((ToggleButton) findViewById(DAY_IDS[i])).isChecked()) mask |= 1 << i;
-        return mask;
-    }
-    private void pickEndDate() {
-        LocalDate shown = prefs.endDate() != null ? prefs.endDate() : LocalDate.now(Scheduling.INDIA).plusDays(7);
-        DatePickerDialog dialog = new DatePickerDialog(this, (view, y, m, d) -> { prefs.setEndDate(LocalDate.of(y, m + 1, d)); refresh(); },
-                shown.getYear(), shown.getMonthValue() - 1, shown.getDayOfMonth());
-        dialog.setTitle(R.string.pick_end_date);
-        dialog.setButton(DatePickerDialog.BUTTON_NEUTRAL, getString(R.string.remove_end_date), (d, w) -> { prefs.setEndDate(null); refresh(); });
-        dialog.show();
-    }
-    private void pickTemplate() {
-        String[] templates = {getString(R.string.template_original), getString(R.string.template_polite), getString(R.string.template_countdown)};
-        new AlertDialog.Builder(this).setTitle(R.string.templates_title).setItems(templates, (d, which) -> message.setText(templates[which])).show();
-    }
-    private void toggleSkip() {
-        LocalDate skipped = prefs.skipDate();
-        if (skipped != null && !skipped.isBefore(LocalDate.now(Scheduling.INDIA))) prefs.setSkipDate(null);
-        else if (due != null) {
-            prefs.setSkipDate(due.toLocalDate());
-            if (prefs.nextOccurrence() == null) { prefs.setSkipDate(null); toast(getString(R.string.skip_last)); return; }
-        }
-        ReminderScheduler.cancel(this);
-        if (!ReminderScheduler.schedule(this, prefs)) { prefs.setEnabled(false); toast(getString(R.string.schedule_failed)); }
-        refresh();
-    }
-    private boolean smsGranted() { return checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED; }
+
+    private void edit(int id) { startActivity(new Intent(this, EditActivity.class).putExtra(ReminderScheduler.EXTRA_ID, id)); }
+
     private void openExactAlarmSettings() {
-        if (Build.VERSION.SDK_INT >= 31) startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
+        if (Build.VERSION.SDK_INT >= 31 && !ReminderScheduler.hasExactAlarmAccess(this))
+            startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getPackageName())));
     }
-    private String renderedMessage() {
-        return MessageTemplate.render(message.getText().toString(), LocalDate.now(Scheduling.INDIA), prefs.endDate());
+    private void askNotifications() {
+        if (!Notifications.allowed(this)) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_PERMISSION);
     }
-    /** Toasts the first content problem and returns false, or returns true when the message can be sent. */
-    private boolean checkContent() {
-        if (!Validation.canEnable(phone.getText().toString(), renderedMessage(), consent.isChecked())) { toast(getString(R.string.choose_valid_and_consent)); return false; }
-        if (MessageTemplate.needsEndDate(message.getText().toString()) && prefs.endDate() == null) { toast(getString(R.string.need_end_date)); return false; }
-        return true;
-    }
-    private void startAutomation() {
-        if (!checkContent()) return;
-        if (selectedDays() == 0) { toast(getString(R.string.need_day)); return; }
-        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
-        if (!saveConfiguration()) return;
-        if (Build.VERSION.SDK_INT >= 31 && !((android.app.AlarmManager)getSystemService(ALARM_SERVICE)).canScheduleExactAlarms()) {
-            new AlertDialog.Builder(this).setTitle(R.string.allow_exact_alarms).setMessage(R.string.exact_alarm_help).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.open_settings,(d,w)->openExactAlarmSettings()).show(); return;
+
+    private void start(Reminder r) {
+        int problem = Ui.contentProblem(r);
+        if (problem != 0) { Ui.toast(this, problem); edit(r.id); return; }
+        if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
+        if (!ReminderScheduler.hasExactAlarmAccess(this)) {
+            new AlertDialog.Builder(this).setTitle(R.string.allow_exact_alarms).setMessage(R.string.exact_alarm_help)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.open_settings, (d, w) -> openExactAlarmSettings()).show();
+            return;
         }
-        prefs.setSkipDate(null);
-        ZonedDateTime due = prefs.nextOccurrence();
-        if (due == null) { toast(getString(R.string.no_send_day)); return; }
-        if (prefs.reservedToday(Scheduling.INDIA)) toast(getString(R.string.today_already_used));
-        prefs.setEnabled(true);
-        ReminderScheduler.cancel(this);
-        if (!ReminderScheduler.schedule(this,prefs)) { prefs.setEnabled(false); toast(getString(R.string.schedule_failed)); }
+        r.skipDate = null;
+        r.done = false;
+        if (ReminderScheduler.next(store, r) == null) { Ui.toast(this, R.string.no_send_day); return; }
+        if (LocalDate.now(Scheduling.INDIA).equals(store.reservedDate(r.phone))) Ui.toast(this, R.string.today_already_used);
+        r.enabled = true;
+        store.save(r);
+        ReminderScheduler.sync(this, store, r, true);
+        askNotifications();
+        ReminderWidget.refresh(this);
         refresh();
     }
-    private boolean saveConfiguration() {
-        if (!saveDraft()) { toast(getString(R.string.settings_save_failed)); return false; }
-        return true;
-    }
-    private int selectedSim() {
-        if (sims.getVisibility() == View.VISIBLE && sims.getSelectedItemPosition() >= 0 && sims.getSelectedItemPosition() < subscriptionIds.size())
-            return subscriptionIds.get(sims.getSelectedItemPosition());
-        // Without the permission the list is unknown, so keep the saved choice.
-        return checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED ? -1 : prefs.subscriptionId();
-    }
-    private boolean saveDraft() {
-        return prefs.save(phone.getText().toString(), message.getText().toString(), hour, minute, consent.isChecked(), selectedSim());
-    }
-    private void confirmTest() {
-        if (!checkContent()) return;
-        new AlertDialog.Builder(this).setTitle(R.string.send_real_sms).setMessage(R.string.test_sms_warning).setNegativeButton(android.R.string.cancel,null).setPositiveButton(R.string.send_sms,(d,w)->{
-            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) { testWaitingForPermission=true; requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
-            int sim = selectedSim();
-            SmsAttempt.send(new AndroidSmsTransport(this), smsGranted(), consent.isChecked(), phone.getText().toString(), renderedMessage(), sim < 0 ? null : sim, new SmsTransport.Callback(){
-                public void onSubmitted(){prefs.addResult("Test SMS handed to Android API");runOnUiThread(()->{refresh();toast(getString(R.string.api_accepted));});}
-                public void onFailure(String reason){prefs.addResult("Test SMS failed: "+reason);runOnUiThread(()->{refresh();toast(reason);});}
-            });
-        }).show();
-    }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] perms,int[] results) {
-        super.onRequestPermissionsResult(requestCode,perms,results);
-        if (requestCode==SMS_PERMISSION && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED) {
-            if (testWaitingForPermission) { testWaitingForPermission=false; confirmTest(); }
-            else startAutomation();
-        } else if (requestCode==SMS_PERMISSION) { testWaitingForPermission=false; }
-        else if (requestCode==PHONE_PERMISSION) {
-            if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)==PackageManager.PERMISSION_GRANTED) updateSims();
-            else toast(getString(R.string.sim_permission_needed));
-        }
+
+    private void stop(Reminder r) {
+        r.enabled = false;
+        store.save(r);
+        ReminderScheduler.cancel(this, r.id);
+        ReminderWidget.refresh(this);
         refresh();
     }
-    @SuppressWarnings("MissingPermission") private void updateSims() {
-        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE)!=PackageManager.PERMISSION_GRANTED) return;
-        try {
-            List<SubscriptionInfo> active= getSystemService(SubscriptionManager.class).getActiveSubscriptionInfoList();
-            if (active==null || active.size()<2) return;
-            List<String> labels=new ArrayList<>(); subscriptionIds.clear();
-            for(SubscriptionInfo info:active){labels.add(getString(R.string.sim_label,info.getDisplayName(),info.getSimSlotIndex()));subscriptionIds.add(info.getSubscriptionId());}
-            sims.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels)); sims.setSelection(Math.max(0, subscriptionIds.indexOf(prefs.subscriptionId()))); sims.setVisibility(View.VISIBLE);
-        } catch (SecurityException ignored) { sims.setVisibility(View.GONE); }
+
+    private void toggleSkip(Reminder r) {
+        LocalDate today = LocalDate.now(Scheduling.INDIA);
+        if (r.skipDate != null && !r.skipDate.isBefore(today)) r.skipDate = null;
+        else {
+            ZonedDateTime due = ReminderScheduler.next(store, r);
+            if (due == null) return;
+            r.skipDate = due.toLocalDate();
+            if (ReminderScheduler.next(store, r) == null) { Ui.toast(this, R.string.skip_last); return; }
+        }
+        store.save(r);
+        ReminderScheduler.sync(this, store, r, true);
+        ReminderWidget.refresh(this);
+        refresh();
     }
+
     private void refresh() {
-        boolean eligible = smsGranted() && ReminderScheduler.hasExactAlarmAccess(this);
-        if (prefs.enabled() && (!eligible || prefs.nextOccurrence() == null)) { prefs.setEnabled(false); ReminderScheduler.cancel(this); }
-        active = prefs.enabled() && prefs.consent() && eligible;
-        // While stopped, preview the plan as currently edited; a past skip no longer matters.
-        due = active ? prefs.nextOccurrence() : null;
+        boolean eligible = ReminderScheduler.canSend(this) && ReminderScheduler.hasExactAlarmAccess(this);
+        LocalDate today = LocalDate.now(Scheduling.INDIA);
+        LinearLayout list = findViewById(R.id.reminderList);
+        list.removeAllViews();
+        soonest = null;
+        int running = 0;
+        for (Reminder r : store.all()) {
+            if (r.enabled && !eligible) { r.enabled = false; store.save(r); ReminderScheduler.cancel(this, r.id); }
+            boolean active = r.enabled && r.consent;
+            ZonedDateTime due = active ? ReminderScheduler.next(store, r) : null;
+            if (active) running++;
+            if (due != null && !store.paused() && (soonest == null || due.isBefore(soonest))) soonest = due;
+
+            View card = getLayoutInflater().inflate(R.layout.item_reminder, list, false);
+            ((TextView) card.findViewById(R.id.itemTitle)).setText(r.title());
+            TextView state = card.findViewById(R.id.itemState);
+            int label = active ? (store.paused() ? R.string.paused : R.string.running) : r.done ? R.string.done : R.string.stopped;
+            state.setText(label);
+            state.setTextColor(getColor(label == R.string.running || label == R.string.done ? R.color.success
+                    : label == R.string.paused ? R.color.warning : R.color.text_muted));
+            ((TextView) card.findViewById(R.id.itemNext)).setText(due == null
+                    ? getString(R.string.no_schedule) : getString(R.string.next_reminder, due.format(Ui.when())));
+            ((TextView) card.findViewById(R.id.itemMessage)).setText(
+                    MessageTemplate.render(r.message, due == null ? today : due.toLocalDate(), r.endDate));
+            ((TextView) card.findViewById(R.id.itemRecipient)).setText(getString(R.string.preview_to, r.maskedPhone()));
+
+            Button toggle = card.findViewById(R.id.itemToggle);
+            toggle.setText(active ? R.string.stop : R.string.start);
+            toggle.setOnClickListener(v -> { if (active) stop(r); else start(r); });
+            Button skip = card.findViewById(R.id.itemSkip);
+            skip.setVisibility(active ? View.VISIBLE : View.GONE);
+            skip.setText(r.skipDate != null && !r.skipDate.isBefore(today) ? R.string.undo_skip : R.string.skip_next);
+            skip.setOnClickListener(v -> toggleSkip(r));
+            Button done = card.findViewById(R.id.itemDone);
+            done.setVisibility(r.done ? View.GONE : View.VISIBLE);
+            done.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(R.string.mark_done).setMessage(R.string.mark_done_help)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.mark_done, (d, w) -> { ActionReceiver.markDone(this, r.id); refresh(); }).show());
+            card.findViewById(R.id.itemEdit).setOnClickListener(v -> edit(r.id));
+            list.addView(card);
+        }
+        findViewById(R.id.emptyText).setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
 
         TextView status = findViewById(R.id.statusText);
-        status.setText(active ? R.string.running_local : R.string.stopped);
-        status.setTextColor(getColor(active ? R.color.success : R.color.text_primary));
-        ((TextView) findViewById(R.id.nextText)).setText(due != null ? getString(R.string.next_reminder, due.format(WHEN)) : getString(R.string.no_schedule));
+        status.setText(store.paused() ? getString(R.string.paused) : running == 0 ? getString(R.string.stopped) : getString(R.string.running_count, running));
+        status.setTextColor(getColor(store.paused() ? R.color.warning : running > 0 ? R.color.success : R.color.text_primary));
+        Button pause = findViewById(R.id.pauseButton);
+        pause.setText(store.paused() ? R.string.resume_all : R.string.pause_all);
+        pause.setVisibility(running > 0 || store.paused() ? View.VISIBLE : View.GONE);
+        ((TextView) findViewById(R.id.nextText)).setText(soonest == null
+                ? getString(R.string.no_schedule) : getString(R.string.next_reminder, soonest.format(Ui.when())));
         updateRing();
 
-        LocalDate today = LocalDate.now(Scheduling.INDIA);
-        LocalDate sendDay = due != null ? due.toLocalDate() : today;
-        String preview = MessageTemplate.render(message.getText().toString().trim(), sendDay, prefs.endDate());
-        ((TextView) findViewById(R.id.previewText)).setText(preview);
-        String number = phone.getText().toString().trim();
-        ((TextView) findViewById(R.id.previewRecipient)).setText(Validation.isPhoneValid(number)
-                ? getString(R.string.preview_to, "•••• " + number.substring(number.length() - 4)) : getString(R.string.preview_no_recipient));
-        int[] length = SmsMessage.calculateLength(renderedMessage(), false);
-        ((TextView) findViewById(R.id.lengthText)).setText(getString(R.string.length_info, message.length(), length == null ? 1 : length[0]));
-        ((Button) findViewById(R.id.timeButton)).setText(String.format(Locale.ROOT, "%02d:%02d", hour, minute));
-        ((Button) findViewById(R.id.endDateButton)).setText(prefs.endDate() == null ? getString(R.string.no_end_date) : getString(R.string.end_date, prefs.endDate().format(DATE)));
-
-        check(R.id.checkDetails, R.string.check_details, Validation.isPhoneValid(number) && Validation.isMessageValid(renderedMessage())
-                && (prefs.endDate() != null || !MessageTemplate.needsEndDate(preview)));
-        check(R.id.checkConsent, R.string.check_consent, consent.isChecked());
-        check(R.id.checkSms, R.string.check_sms, smsGranted());
+        check(R.id.checkSms, R.string.check_sms, ReminderScheduler.canSend(this));
         check(R.id.checkAlarm, R.string.check_alarm, ReminderScheduler.hasExactAlarmAccess(this));
+        check(R.id.checkNotify, R.string.check_notify, Notifications.allowed(this));
         PowerManager power = getSystemService(PowerManager.class);
         check(R.id.checkBattery, R.string.check_battery, power != null && power.isIgnoringBatteryOptimizations(getPackageName()));
 
-        LocalDate skipped = prefs.skipDate();
-        Button skip = findViewById(R.id.skipButton);
-        skip.setText(skipped != null && !skipped.isBefore(today) ? getString(R.string.undo_skip, skipped.format(DATE)) : getString(R.string.skip_next));
-        skip.setVisibility(active ? View.VISIBLE : View.GONE);
-        findViewById(R.id.startButton).setVisibility(active ? View.GONE : View.VISIBLE);
-        findViewById(R.id.stopButton).setVisibility(active ? View.VISIBLE : View.GONE);
-
-        findViewById(R.id.lockedText).setVisibility(active ? View.VISIBLE : View.GONE);
-        for (int id : new int[]{R.id.recipientInput, R.id.messageInput, R.id.presetButton, R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
-        for (int id : DAY_IDS) lock(id);
-
-        ((TextView) findViewById(R.id.countersText)).setText(getString(R.string.handoff_counters, prefs.successCount(), prefs.failureCount()));
+        showSubscriptions();
+        ((TextView) findViewById(R.id.countersText)).setText(getString(R.string.handoff_counters, store.successCount(), store.failureCount()));
         showHistory();
     }
-    private void lock(int id) {
-        View view = findViewById(id);
-        view.setEnabled(!active);
-        view.setAlpha(active ? 0.5f : 1f);
-    }
+
     private void updateRing() {
-        ring.setRemaining(due == null ? -1 : Math.max(0, due.toInstant().toEpochMilli() - System.currentTimeMillis()));
+        ring.setRemaining(soonest == null ? -1 : Math.max(0, soonest.toInstant().toEpochMilli() - System.currentTimeMillis()));
     }
     private void check(int id, int label, boolean ok) {
         TextView row = findViewById(id);
         row.setText(getString(ok ? R.string.check_ok : R.string.check_todo, getString(label)));
         row.setTextColor(getColor(ok ? R.color.success : R.color.warning));
     }
+
+    private void showSubscriptions() {
+        LinearLayout list = findViewById(R.id.subList);
+        list.removeAllViews();
+        LocalDate today = LocalDate.now(Scheduling.INDIA);
+        for (Subscription s : store.subscriptions()) {
+            long left = s.daysLeft(today);
+            String when = left < 0 ? getString(R.string.expired) : left == 0 ? getString(R.string.renews_today) : getString(R.string.renews_in, left);
+            TextView row = new TextView(this);
+            row.setText(getString(R.string.sub_row, s.name, s.amount.isEmpty() ? "" : " · " + s.amount, when, s.upcoming(today).format(Ui.date())));
+            row.setTextColor(getColor(s.due(today) ? R.color.warning : R.color.text_primary));
+            row.setTextSize(15);
+            row.setBackgroundResource(R.drawable.bg_card);
+            int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+            row.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+            params.topMargin = pad / 2;
+            row.setOnClickListener(v -> editSubscription(s));
+            list.addView(row, params);
+        }
+    }
+
+    private void editSubscription(Subscription item) {
+        View form = getLayoutInflater().inflate(R.layout.dialog_subscription, null);
+        EditText name = form.findViewById(R.id.subName), amount = form.findViewById(R.id.subAmount), notify = form.findViewById(R.id.subNotify);
+        Button date = form.findViewById(R.id.subDate);
+        Spinner cycle = form.findViewById(R.id.subCycle);
+        int[] months = {1, 12, 0};
+        cycle.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{getString(R.string.monthly), getString(R.string.yearly), getString(R.string.once)}));
+        LocalDate[] renewal = {item.renewal != null ? item.renewal : LocalDate.now(Scheduling.INDIA).plusMonths(1)};
+        name.setText(item.name);
+        amount.setText(item.amount);
+        notify.setText(String.valueOf(item.notifyDays));
+        cycle.setSelection(item.cycleMonths == 12 ? 1 : item.cycleMonths == 0 ? 2 : 0);
+        date.setText(renewal[0].format(Ui.date()));
+        date.setOnClickListener(v -> new DatePickerDialog(this, (view, y, m, d) -> {
+            renewal[0] = LocalDate.of(y, m + 1, d);
+            date.setText(renewal[0].format(Ui.date()));
+        }, renewal[0].getYear(), renewal[0].getMonthValue() - 1, renewal[0].getDayOfMonth()).show());
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.subscription).setView(form)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    if (name.getText().toString().trim().isEmpty()) { Ui.toast(this, R.string.need_name); return; }
+                    item.name = name.getText().toString().trim();
+                    item.amount = amount.getText().toString().trim();
+                    item.renewal = renewal[0];
+                    item.cycleMonths = months[cycle.getSelectedItemPosition()];
+                    String days = notify.getText().toString();
+                    item.notifyDays = days.isEmpty() ? 3 : Math.min(60, Integer.parseInt(days));
+                    store.saveSubscription(item);
+                    SubscriptionReceiver.schedule(this, store);
+                    askNotifications();
+                    refresh();
+                });
+        if (item.id != 0) dialog.setNeutralButton(R.string.delete, (d, w) -> {
+            store.deleteSubscription(item.id);
+            SubscriptionReceiver.schedule(this, store);
+            refresh();
+        });
+        dialog.show();
+    }
+
     private void showHistory() {
         LinearLayout list = findViewById(R.id.historyList);
         list.removeAllViews();
-        String stored = prefs.history();
-        for (String line : (stored.isEmpty() ? getString(R.string.no_attempts) : stored).split("\n")) {
+        String stored = store.history();
+        for (String line : (stored.isEmpty() ? getString(R.string.no_attempts) : stored).split("\\n")) {
             HistoryKind kind = HistoryKind.of(line);
             TextView row = new TextView(this);
             row.setText(line);
@@ -305,5 +296,53 @@ public final class MainActivity extends Activity {
             list.addView(row);
         }
     }
-    private void toast(String text){android.widget.Toast.makeText(this,text,android.widget.Toast.LENGTH_LONG).show();}
+
+    @SuppressWarnings("NewApi") // The button is hidden before API 33.
+    private void chooseLanguage() {
+        String[] tags = {"", "en", "ta"};
+        String[] names = {getString(R.string.language_system), "English", "தமிழ்"};
+        new AlertDialog.Builder(this).setTitle(R.string.language).setItems(names, (d, which) ->
+                getSystemService(LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(tags[which]))).show();
+    }
+
+    private void checkForUpdate() {
+        Button button = findViewById(R.id.updateButton);
+        button.setEnabled(false);
+        button.setText(R.string.checking_update);
+        new Thread(() -> {
+            AppUpdater.Release release = null;
+            boolean failed = false;
+            try { release = AppUpdater.findNewer(this); }
+            catch (java.io.IOException | org.json.JSONException error) { failed = true; }
+            AppUpdater.Release found = release;
+            boolean error = failed;
+            runOnUiThread(() -> {
+                button.setEnabled(true);
+                button.setText(R.string.check_update);
+                if (isFinishing() || isDestroyed()) return;
+                if (found == null) Ui.toast(this, error ? R.string.update_check_failed : R.string.up_to_date);
+                else new AlertDialog.Builder(this).setTitle(R.string.update_available)
+                        .setMessage(getString(R.string.update_prompt, found.tag.replace("android-v", "v")))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.update_install, (d, w) -> installUpdate(found)).show();
+            });
+        }).start();
+    }
+    private void installUpdate(AppUpdater.Release release) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        Ui.toast(this, R.string.update_downloading);
+        new Thread(() -> {
+            try { AppUpdater.install(getApplicationContext(), release); }
+            catch (java.io.IOException | SecurityException error) { runOnUiThread(() -> Ui.toast(this, R.string.update_download_failed)); }
+        }).start();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(requestCode, perms, results);
+        if (requestCode == SMS_PERMISSION && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) Ui.toast(this, R.string.permission_granted_start);
+        refresh();
+    }
 }

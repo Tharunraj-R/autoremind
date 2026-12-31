@@ -143,6 +143,25 @@ public class CoreLogicTest {
         assertNull(Scheduling.nextUnreserved(beforeNine, 9, 0, Scheduling.INDIA,
                 Scheduling.ALL_DAYS, today, null, today));
     }
+    @Test public void onlyHigherWellFormedReleaseTagsAreOffered() {
+        assertTrue(UpdateRules.isNewer("android-v2.1.0", "2.0.0"));
+        assertTrue(UpdateRules.isNewer("android-v2.10.0", "2.9.9"));
+        assertFalse(UpdateRules.isNewer("android-v2.1.0", "2.1.0"));
+        assertFalse(UpdateRules.isNewer("android-v2.0.0", "2.1.0"));
+        assertFalse(UpdateRules.isNewer("v9.0.0", "2.1.0"));
+    }
+    @Test public void updatesDownloadOnlyFromTheReleaseRepository() {
+        String base = "https://github.com/" + UpdateRules.REPOSITORY + "/releases/download/android-v2.1.0/";
+        assertTrue(UpdateRules.isTrustedDownload(base + "AutoRemind.apk"));
+        assertFalse(UpdateRules.isTrustedDownload(base.replace("https", "http") + "AutoRemind.apk"));
+        assertFalse(UpdateRules.isTrustedDownload("https://example.com/AutoRemind.apk"));
+    }
+    @Test public void rearmingWaitsWhileADueAlarmMayStillArrive() {
+        long now = 100_000_000L;
+        assertTrue(Scheduling.safeToRearm(now + 1, now));
+        assertFalse(Scheduling.safeToRearm(now - 60_000, now));
+        assertTrue(Scheduling.safeToRearm(now - 3_600_000, now));
+    }
     @Test public void daysPlaceholderCountsDownAndNeverGoesNegative() {
         LocalDate end = LocalDate.of(2027, 1, 10);
         assertEquals("9 days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 1), end));
@@ -155,5 +174,42 @@ public class CoreLogicTest {
         assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Carrier submission failed (2)"));
         assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Test SMS failed: no SIM"));
         assertEquals(HistoryKind.NOTICE, HistoryKind.of("x · Delivery pending (report not confirmed)"));
+    }
+    @Test public void oldSingleReminderIsCarriedOver() {
+        java.util.Map<String, Object> old = new java.util.HashMap<>();
+        old.put("recipient", "+12025550123"); old.put("consent", true); old.put("enabled", false); old.put("hour", 8);
+        old.put("end_date", "2027-02-01"); old.put("skip_date", "");
+        Reminder r = Reminder.fromLegacy(old);
+        assertEquals(1, r.id);
+        assertEquals(8, r.hour);
+        assertTrue(r.consent);
+        assertFalse(r.enabled);
+        assertEquals(LocalDate.of(2027, 2, 1), r.endDate);
+        assertNull(r.skipDate);
+        assertNull(Reminder.fromLegacy(new java.util.HashMap<String, Object>()));
+    }
+    @Test public void reminderSurvivesStorage() {
+        Reminder r = new Reminder();
+        r.id = 3; r.name = "Ravi"; r.phone = "+12025550123"; r.days = 5; r.consent = true; r.done = true;
+        r.endDate = LocalDate.of(2027, 3, 4);
+        Reminder copy = Reminder.fromJson(r.toJson());
+        assertEquals("Ravi", copy.title());
+        assertEquals(5, copy.days);
+        assertTrue(copy.consent && copy.done && !copy.enabled);
+        assertEquals(r.endDate, copy.endDate);
+        assertNull(copy.skipDate);
+    }
+    @Test public void reservationFollowsTheNumberNotItsFormatting() {
+        assertEquals(ReminderStore.reservationKey("+12025550123"), ReminderStore.reservationKey("12025550123"));
+    }
+    @Test public void subscriptionRollsForwardWithoutDrifting() {
+        Subscription s = new Subscription();
+        s.renewal = LocalDate.of(2027, 1, 31); s.cycleMonths = 1; s.notifyDays = 3;
+        assertEquals(LocalDate.of(2027, 2, 28), s.upcoming(LocalDate.of(2027, 2, 1)));
+        assertEquals(LocalDate.of(2027, 3, 31), s.upcoming(LocalDate.of(2027, 3, 1)));
+        assertTrue(s.due(LocalDate.of(2027, 1, 28)));
+        assertFalse(s.due(LocalDate.of(2027, 1, 27)));
+        s.cycleMonths = 0;
+        assertFalse(s.due(LocalDate.of(2027, 2, 1)));
     }
 }
