@@ -339,4 +339,71 @@ public class CoreLogicTest {
         assertEquals("Pay up", ReminderStore.signed("Pay up", ""));
         assertEquals(ActivityLog.Status.SENT, ActivityLog.statusOf("Email sent"));
     }
+    private static Reminder planned(int hour) {
+        Reminder r = new Reminder();
+        r.id = 1; r.phone = "+12025550123"; r.hour = hour;
+        return r;
+    }
+    private static final Instant NOON = ZonedDateTime.of(2027, 1, 1, 12, 0, 0, 0, Scheduling.INDIA).toInstant();
+    private static java.util.List<Plan.Slot> week(Reminder r, java.util.Set<LocalDate> quiet, LocalDate reserved) {
+        return Plan.between(java.util.Collections.singletonList(r), NOON, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 7),
+                quiet, phone -> reserved);
+    }
+    @Test public void planListsOnlyFutureOpenDays() {
+        assertEquals(6, week(planned(9), java.util.Collections.emptySet(), null).size());
+        assertEquals(7, week(planned(15), java.util.Collections.emptySet(), null).size());
+        assertEquals(5, week(planned(15), java.util.Collections.singleton(LocalDate.of(2027, 1, 3)), LocalDate.of(2027, 1, 1)).size());
+        Reminder done = planned(15);
+        done.done = true;
+        assertTrue(week(done, java.util.Collections.emptySet(), null).isEmpty());
+    }
+    @Test public void planStopsAtTheSendLimit() {
+        Reminder r = planned(15);
+        r.maxSends = 3; r.sentCount = 1;
+        assertEquals(2, week(r, java.util.Collections.emptySet(), null).size());
+    }
+    @Test public void activityStatsCountOneWeek() {
+        String history = "02 Jan 2027, 09:00 AM · A · Failed: no signal\n"
+                + "01 Jan 2027, 09:00 AM · B · Handed to Android SMS API\n"
+                + "01 Jan 2027, 08:00 AM · A · Carrier accepted SMS part\n"
+                + "01 Jan 2027, 07:00 AM · Paused all reminders\n"
+                + "20 Dec 2026, 09:00 AM · A · Carrier accepted SMS part";
+        ActivityStats stats = ActivityStats.of(ActivityLog.parse(history), LocalDate.of(2027, 1, 1), 7);
+        assertEquals(1, stats.sent);
+        assertEquals(1, stats.pending);
+        assertEquals(1, stats.failed);
+        assertArrayEquals(new int[]{2, 1, 0, 0, 0, 0, 0}, stats.perDay);
+        assertEquals(4, stats.entries.size());
+    }
+    @Test public void csvImportReadsRowsAndSkipsBadOnes() {
+        Subscription saved = new Subscription();
+        saved.name = "Prime";
+        CsvImport result = CsvImport.parse("name,amount,date,cycle,notify\n\"Music, family\",179,2027-02-01,monthly,5\n"
+                + "Cloud,1300,15/03/2027,Yearly\nPrime,299,2027-02-01\nBroken,1,31-02-2027\n",
+                java.util.Collections.singletonList(saved));
+        assertEquals(2, result.items.size());
+        assertEquals(2, result.skipped);
+        assertEquals("Music, family", result.items.get(0).name);
+        assertEquals(5, result.items.get(0).notifyDays);
+        assertEquals(12, result.items.get(1).cycleMonths);
+        assertEquals(LocalDate.of(2027, 3, 15), result.items.get(1).renewal);
+    }
+    @Test public void weeklySummaryRunsOnSundayEvening() {
+        ZonedDateTime next = Scheduling.nextWeeklySummary(NOON);
+        assertEquals(LocalDate.of(2027, 1, 3), next.toLocalDate());
+        assertEquals(18, next.getHour());
+    }
+    @Test public void dryRunIsSavedWithTheReminder() throws org.json.JSONException {
+        Reminder r = planned(9);
+        r.dryRun = true;
+        assertTrue(Reminder.fromJson(r.toJson()).dryRun);
+        assertFalse(Reminder.fromJson(new org.json.JSONObject()).dryRun);
+    }
+    @Test public void onlyADefiniteRefusalAllowsSendingEmailAgain() {
+        assertThrows(SmtpClient.NotSent.class, () -> converse("220 hi\n250 ok\n334 u\n334 p\n535 no\n", "friend@example.com"));
+        assertThrows(SmtpClient.NotSent.class, () -> converse(OK.replace("250 queued\n221 bye\n", "554 rejected\n"), "friend@example.com"));
+        java.io.IOException unknown = assertThrows(java.io.IOException.class,
+                () -> converse(OK.replace("250 queued\n221 bye\n", ""), "friend@example.com"));
+        assertFalse(unknown instanceof SmtpClient.NotSent);
+    }
 }

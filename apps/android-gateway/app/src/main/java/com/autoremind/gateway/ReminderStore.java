@@ -166,6 +166,27 @@ public final class ReminderStore {
         }).reserve(LocalDate.now(Scheduling.INDIA));
     }
 
+    /** Undone only when the server definitely did not take the email. */
+    void releaseEmail(String address) { prefs.edit().remove("reserved_mail_" + address.toLowerCase(Locale.ROOT)).commit(); }
+
+    /** The text of today's refused email, or null when there is nothing to send again. */
+    String emailRetry(int id, String address) {
+        String today = LocalDate.now(Scheduling.INDIA) + "\n" + address + "\n";
+        String stored = prefs.getString("retry_mail_" + id, "");
+        return stored.startsWith(today) ? stored.substring(today.length()) : null;
+    }
+    void setEmailRetry(int id, String address, String message) {
+        prefs.edit().putString("retry_mail_" + id, LocalDate.now(Scheduling.INDIA) + "\n" + address + "\n" + message).commit();
+    }
+    void clearEmailRetry(int id) { prefs.edit().remove("retry_mail_" + id).commit(); }
+
+    public boolean deliveryCheck() { return prefs.getBoolean("delivery_check", true); }
+    public void setDeliveryCheck(boolean value) { prefs.edit().putBoolean("delivery_check", value).commit(); }
+    String deliveredDate(int id) { return prefs.getString("delivered_" + id, ""); }
+    void markDelivered(int id) { prefs.edit().putString("delivered_" + id, LocalDate.now(Scheduling.INDIA).toString()).commit(); }
+    public boolean weeklySummary() { return prefs.getBoolean("weekly_summary", true); }
+    public void setWeeklySummary(boolean value) { prefs.edit().putBoolean("weekly_summary", value).commit(); }
+
     public java.util.TreeSet<LocalDate> quietDays() {
         java.util.TreeSet<LocalDate> days = new java.util.TreeSet<>();
         for (String text : prefs.getString("quiet_days", "").split(",")) if (!text.isEmpty()) days.add(LocalDate.parse(text));
@@ -217,7 +238,8 @@ public final class ReminderStore {
         String old = prefs.getString("history", "");
         String timestamp = ZonedDateTime.now(Scheduling.INDIA).format(DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH));
         String next = timestamp + " · " + (label.isEmpty() ? "" : label + " · ") + state + (old.isEmpty() ? "" : "\n" + old);
-        if (next.length() > 4000) next = next.substring(0, 4000);
+        // Room for several weeks of the Activity chart; cut at a line end.
+        if (next.length() > 40_000) next = next.substring(0, next.lastIndexOf('\n', 40_000));
         SharedPreferences.Editor editor = prefs.edit().putString("history", next);
         if (state.equals("Handed to Android SMS API") || state.equals("Test SMS handed to Android API")) {
             editor.putInt("success_count", successCount() + 1);

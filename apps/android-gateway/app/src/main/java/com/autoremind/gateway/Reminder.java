@@ -8,6 +8,8 @@ import org.json.JSONObject;
 /** One recipient with their own message, schedule and consent. */
 public final class Reminder {
     public static final int MAX_REMINDERS = 10;
+    /** Day masks offered as repeat choices; bit 0 is Monday. */
+    public static final int WEEKDAYS = 0x1F, WEEKENDS = 0x60;
     public static final String DEFAULT_MESSAGE = "dai subscription cancel pannu da time mudiya podhu apro 11000 gali";
 
     public int id;
@@ -24,6 +26,8 @@ public final class Reminder {
     public int maxSends, sentCount;
     /** The day a send was missed and is waiting for the user's decision. */
     public LocalDate missedDate;
+    /** Safety mode: the schedule runs and is logged, but no SMS or email leaves the phone. */
+    public boolean dryRun;
 
     public java.util.List<String> messages() {
         java.util.List<String> all = new java.util.ArrayList<>();
@@ -53,7 +57,7 @@ public final class Reminder {
                     .put("hour", hour).put("minute", minute).put("days", days).put("sim", sim)
                     .put("endDate", text(endDate)).put("skipDate", text(skipDate))
                     .put("consent", consent).put("enabled", enabled).put("done", done).put("armedAt", armedAt)
-                    .put("email", email).put("variants", variants).put("maxSends", maxSends).put("sentCount", sentCount).put("missedDate", text(missedDate));
+                    .put("email", email).put("variants", variants).put("maxSends", maxSends).put("sentCount", sentCount).put("missedDate", text(missedDate)).put("dryRun", dryRun);
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -70,6 +74,7 @@ public final class Reminder {
         r.armedAt = json.optLong("armedAt");
         r.email = json.optString("email"); r.variants = json.optString("variants"); r.maxSends = json.optInt("maxSends"); r.sentCount = json.optInt("sentCount");
         r.missedDate = date(json.optString("missedDate"));
+        r.dryRun = json.optBoolean("dryRun");
         return r;
     }
 

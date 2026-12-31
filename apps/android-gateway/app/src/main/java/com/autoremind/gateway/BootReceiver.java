@@ -13,5 +13,6 @@ public final class BootReceiver extends BroadcastReceiver {
                 && !Intent.ACTION_TIME_CHANGED.equals(action)
                 && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
         ReminderScheduler.syncAll(context, true);
+        WeeklySummaryReceiver.schedule(context, new ReminderStore(context));
     }
 }

@@ -21,6 +21,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.PopupMenu;
 import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -47,6 +48,8 @@ public final class EditActivity extends Activity {
     private Spinner sims;
     private String consentPhone = "";
     private boolean locked;
+    /** True while the day chips are shown for a hand-picked repeat. */
+    private boolean customDays;
     private final List<Integer> subscriptionIds = new ArrayList<>();
 
     @Override protected void onCreate(Bundle state) {
@@ -78,7 +81,17 @@ public final class EditActivity extends Activity {
         consentPhone = draft.phone;
 
         Ui.click(this, R.id.timeButton, () -> new TimePickerDialog(this, (view, h, m) -> { draft.hour = h; draft.minute = m; refresh(); },
-                draft.hour, draft.minute, true).show());
+                draft.hour, draft.minute, false).show());
+        customDays = draft.days != Scheduling.ALL_DAYS && draft.days != Reminder.WEEKDAYS && draft.days != Reminder.WEEKENDS;
+        findViewById(R.id.repeatButton).setOnClickListener(this::pickRepeat);
+        findViewById(R.id.safetyButton).setOnClickListener(this::pickSafety);
+        Ui.click(this, R.id.moreButton, () -> {
+            View more = findViewById(R.id.moreSection);
+            more.setVisibility(more.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+        // Options already in use are not hidden.
+        if (!draft.email.isEmpty() || !draft.variants.isEmpty() || draft.endDate != null || draft.maxSends > 0)
+            findViewById(R.id.moreSection).setVisibility(View.VISIBLE);
         for (int i = 0; i < DAY_IDS.length; i++) {
             int bit = 1 << i;
             ToggleButton chip = findViewById(DAY_IDS[i]);
@@ -165,6 +178,7 @@ public final class EditActivity extends Activity {
         if (!Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
         if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
         if (!draft.email.isEmpty() && !SmtpClient.isAddress(draft.email)) { Ui.toast(this, R.string.need_email); return; }
+        if (draft.days == 0) { Ui.toast(this, R.string.need_day); return; }
         // A new person starts a new count.
         if (!draft.phone.equals(savedPhone)) draft.sentCount = 0;
         if (!store.save(draft)) { Ui.toast(this, R.string.settings_save_failed); return; }
@@ -176,8 +190,14 @@ public final class EditActivity extends Activity {
         String rendered = MessageTemplate.render(message.getText().toString(), LocalDate.now(Scheduling.INDIA), draft.endDate);
         int[] length = SmsMessage.calculateLength(rendered, false);
         ((TextView) findViewById(R.id.lengthText)).setText(getString(R.string.length_info, message.length(), length == null ? 1 : length[0]));
-        ((Button) findViewById(R.id.timeButton)).setText(java.time.LocalTime.of(draft.hour, draft.minute)
-                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)));
+        ((Button) findViewById(R.id.timeButton)).setText(getString(R.string.time_value, java.time.LocalTime.of(draft.hour, draft.minute)
+                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))));
+        int repeat = customDays ? R.string.custom : draft.days == Reminder.WEEKDAYS ? R.string.weekdays
+                : draft.days == Reminder.WEEKENDS ? R.string.weekends : R.string.daily;
+        ((Button) findViewById(R.id.repeatButton)).setText(getString(R.string.repeat_value, getString(repeat)));
+        findViewById(R.id.dayRow).setVisibility(customDays ? View.VISIBLE : View.GONE);
+        ((Button) findViewById(R.id.safetyButton)).setText(getString(R.string.safety_value,
+                getString(draft.dryRun ? R.string.safety_dry : R.string.safety_live)));
         ((Button) findViewById(R.id.endDateButton)).setText(draft.endDate == null
                 ? getString(R.string.no_end_date) : getString(R.string.end_date, draft.endDate.format(Ui.date())));
         findViewById(R.id.lockedText).setVisibility(locked ? View.VISIBLE : View.GONE);
@@ -185,9 +205,40 @@ public final class EditActivity extends Activity {
         findViewById(R.id.saveStartButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
         for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.emailInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.variantsInput, R.id.maxSendsInput, R.id.presetButton,
-                R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
+                R.id.timeButton, R.id.repeatButton, R.id.safetyButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
         for (int id : DAY_IDS) lock(id);
     }
+    private void pickRepeat(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        int[] names = {R.string.daily, R.string.weekdays, R.string.weekends, R.string.custom};
+        int[] masks = {Scheduling.ALL_DAYS, Reminder.WEEKDAYS, Reminder.WEEKENDS};
+        for (int i = 0; i < names.length; i++) menu.getMenu().add(0, i, i, names[i]);
+        menu.setOnMenuItemClickListener(item -> {
+            customDays = item.getItemId() == masks.length;
+            if (!customDays) {
+                int mask = masks[item.getItemId()];
+                for (int i = 0; i < DAY_IDS.length; i++) ((ToggleButton) findViewById(DAY_IDS[i])).setChecked((mask & (1 << i)) != 0);
+            }
+            refresh();
+            return true;
+        });
+        menu.show();
+    }
+
+    private void pickSafety(View anchor) {
+        String[] modes = {getString(R.string.safety_live), getString(R.string.safety_dry)};
+        TextView help = new TextView(this);
+        help.setText(R.string.safety_help);
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        help.setPadding(pad, pad, pad, 0);
+        new AlertDialog.Builder(this).setCustomTitle(help)
+                .setSingleChoiceItems(modes, draft.dryRun ? 1 : 0, (dialog, which) -> {
+                    draft.dryRun = which == 1;
+                    refresh();
+                    dialog.dismiss();
+                }).show();
+    }
+
     private void lock(int id) {
         View view = findViewById(id);
         view.setEnabled(!locked);

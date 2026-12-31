@@ -32,6 +32,11 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Owner name and signature, sending SIM choice, sender mail account and automatic email alongside SMS.
 
+## Added in 5.0
+
+- New Home, Schedule, Activity and editor design.
+- Dry run per reminder, delivery report alert, manual email resend, CSV subscription import and weekly summary.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

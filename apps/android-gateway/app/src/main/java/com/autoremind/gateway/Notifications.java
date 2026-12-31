@@ -13,7 +13,7 @@ import android.os.Build;
 /** Local notifications. Recipient numbers are masked. */
 final class Notifications {
     private static final String STATUS = "status", RENEWALS = "renewals";
-    private static final int SENT_BASE = 2000, FAILED_BASE = 3000, RENEWAL_BASE = 4000;
+    private static final int SENT_BASE = 2000, FAILED_BASE = 3000, RENEWAL_BASE = 4000, REPORT_BASE = 5000, SUMMARY = 6000;
     private Notifications() { }
 
     static boolean allowed(Context context) {
@@ -32,6 +32,15 @@ final class Notifications {
     static void failure(Context context, Reminder r, String reason) {
         show(context, STATUS, FAILED_BASE + r.id, context.getString(R.string.notify_failed_title),
                 r.title() + " · " + reason, null);
+    }
+
+    static void noReport(Context context, Reminder r) {
+        show(context, STATUS, REPORT_BASE + r.id, context.getString(R.string.no_report_title),
+                context.getString(R.string.no_report_text, r.title()), null);
+    }
+
+    static void summary(Context context, String text) {
+        show(context, STATUS, SUMMARY, context.getString(R.string.weekly_summary), text, null);
     }
 
     static void renewal(Context context, Subscription s, String text) {

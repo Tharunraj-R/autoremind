@@ -22,6 +22,13 @@ public final class Scheduling {
         return !day.equals(skipDate);
     }
 
+    /** The next Sunday 6:00 PM IST. */
+    public static ZonedDateTime nextWeeklySummary(Instant now) {
+        ZonedDateTime next = nextOccurrence(now, 18, 0, INDIA);
+        while (next.getDayOfWeek() != java.time.DayOfWeek.SUNDAY) next = next.plusDays(1);
+        return next;
+    }
+
     private static final long LATE_LIMIT_MILLIS = 60 * 60_000L;
 
     /** True when an alarm arrives so long after its time that sending would surprise the user. */

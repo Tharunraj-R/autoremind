@@ -51,7 +51,7 @@ final class MailAccount {
             cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.getDecoder().decode(prefs.getString("iv", ""))));
             return new String(cipher.doFinal(Base64.getDecoder().decode(prefs.getString("secret", ""))), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException | IllegalArgumentException error) {
-            throw new IOException("Saved mail password cannot be read; enter it again");
+            throw new SmtpClient.NotSent("Saved mail password cannot be read; enter it again");
         }
     }
 

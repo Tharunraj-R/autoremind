@@ -25,6 +25,11 @@ public final class SmtpClient {
     private static final int TIMEOUT_MILLIS = 8_000;
     private SmtpClient() { }
 
+    /** The server definitely did not take the message, so sending again cannot duplicate it. */
+    static final class NotSent extends IOException {
+        NotSent(String message) { super(message); }
+    }
+
     public static boolean isAddress(String text) {
         return text != null && text.length() <= 254 && ADDRESS.matcher(text).matches();
     }
@@ -38,24 +43,38 @@ public final class SmtpClient {
                 // Without this the certificate is not checked against the host name.
                 parameters.setEndpointIdentificationAlgorithm("HTTPS");
                 socket.setSSLParameters(parameters);
-                socket.startHandshake();
-                converse(new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8)),
-                        new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), user, password, to, subject, body);
+                BufferedReader in;
+                Writer out;
+                try {
+                    socket.startHandshake();
+                    in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                    out = new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8);
+                } catch (IOException error) {
+                    throw new NotSent(String.valueOf(error.getMessage()));
+                }
+                converse(in, out, user, password, to, subject, body);
             }
+        } catch (java.net.ConnectException | java.net.UnknownHostException error) {
+            throw new NotSent("Could not reach the mail server");
         }
     }
 
     static void converse(BufferedReader in, Writer out, String user, String password, String to, String subject, String body) throws IOException {
         // Rejecting odd addresses also keeps line breaks out of commands and headers.
-        if (!isAddress(user) || !isAddress(to)) throw new IOException("Invalid email address");
-        expect(in, "220");
-        command(in, out, "EHLO autoremind", "250");
-        command(in, out, "AUTH LOGIN", "334");
-        command(in, out, base64(user), "334");
-        command(in, out, base64(password), "235");
-        command(in, out, "MAIL FROM:<" + user + ">", "250");
-        command(in, out, "RCPT TO:<" + to + ">", "250");
-        command(in, out, "DATA", "354");
+        if (!isAddress(user) || !isAddress(to)) throw new NotSent("Invalid email address");
+        try {
+            expect(in, "220");
+            command(in, out, "EHLO autoremind", "250");
+            command(in, out, "AUTH LOGIN", "334");
+            command(in, out, base64(user), "334");
+            command(in, out, base64(password), "235");
+            command(in, out, "MAIL FROM:<" + user + ">", "250");
+            command(in, out, "RCPT TO:<" + to + ">", "250");
+            command(in, out, "DATA", "354");
+        } catch (IOException error) {
+            // Nothing of the message has been written yet.
+            throw new NotSent(String.valueOf(error.getMessage()));
+        }
         String encoded = Base64.getMimeEncoder().encodeToString(body.getBytes(StandardCharsets.UTF_8));
         command(in, out, "From: <" + user + ">\r\nTo: <" + to + ">\r\n"
                 + "Subject: =?UTF-8?B?" + base64(subject) + "?=\r\n"
@@ -79,7 +98,12 @@ public final class SmtpClient {
         do {
             line = in.readLine();
             if (line == null || line.length() < 3) throw new IOException("Mail server closed the connection");
-            if (!line.startsWith(code)) throw new IOException("Mail server replied " + line.substring(0, 3));
+            if (!line.startsWith(code)) {
+                String reply = "Mail server replied " + line.substring(0, 3);
+                // A 4xx or 5xx reply is a clear refusal.
+                if (line.charAt(0) == '4' || line.charAt(0) == '5') throw new NotSent(reply);
+                throw new IOException(reply);
+            }
         } while (line.length() > 3 && line.charAt(3) == '-');
     }
 }

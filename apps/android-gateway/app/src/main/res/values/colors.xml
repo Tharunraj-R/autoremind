@@ -1,14 +1,11 @@
 <resources>
     <color name="background">#03110C</color>
     <color name="background_top">#0C3324</color>
-    <color name="surface">#B30C1F18</color>
     <color name="surface_high">#1A2E27</color>
     <color name="stroke">#2E4A40</color>
     <color name="primary">#35E6A0</color>
-    <color name="primary_deep">#0F8F63</color>
     <color name="on_primary">#04160E</color>
     <color name="accent">#35E6A0</color>
-    <color name="success">#35E6A0</color>
     <color name="warning">#FBD34D</color>
     <color name="error">#FF8A80</color>
     <color name="text_primary">#F4FBF8</color>

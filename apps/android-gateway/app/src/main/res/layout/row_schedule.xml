@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_card" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+<LinearLayout android:id="@+id/scheduleMain" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="72dp" android:paddingStart="14dp" android:paddingVertical="10dp" android:background="?android:attr/selectableItemBackground">
+<LinearLayout android:layout_width="52dp" android:layout_height="wrap_content" android:orientation="vertical">
+<TextView android:id="@+id/scheduleTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold"/>
+<TextView android:id="@+id/scheduleAmPm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+<ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_chat" android:tint="@color/primary" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+<TextView android:id="@+id/scheduleTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold"/>
+<TextView android:id="@+id/scheduleTo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+<TextView android:id="@+id/scheduleBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_badge" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:textSize="12sp" android:textStyle="bold"/>
+</LinearLayout>
+<ImageButton android:id="@+id/scheduleMore" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more" android:tint="@color/text_primary" android:contentDescription="@string/more_actions"/>
+</LinearLayout>
+<Button android:id="@+id/scheduleSendMissed" style="@style/Primary" android:layout_margin="10dp" android:text="@string/send_missed" android:visibility="gone"/>
+</LinearLayout>

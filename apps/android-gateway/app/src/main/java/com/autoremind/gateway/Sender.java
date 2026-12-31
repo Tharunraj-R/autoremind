@@ -17,6 +17,11 @@ final class Sender {
             whenDone.run();
             return;
         }
+        if (r.dryRun) {
+            store.addResult(r.title(), "Dry run: nothing was sent");
+            whenDone.run();
+            return;
+        }
         email(context, store, r, message, whenDone);
         sms(context, store, r, message);
     }
@@ -32,14 +37,41 @@ final class Sender {
         }
         // Reserved before sending, so an uncertain result is not tried again today.
         if (!store.reserveEmailToday(r.email)) { whenDone.run(); return; }
+        deliver(context, store, r, account, message, whenDone);
+    }
+
+    /**
+     * The user's own "send again", for an email the server definitely did not take. Returns false
+     * when it is no longer allowed.
+     */
+    static boolean retryEmail(Context context, ReminderStore store, Reminder r, Runnable whenDone) {
+        MailAccount account = new MailAccount(context);
+        String message = store.emailRetry(r.id, r.email);
+        if (message == null || !r.consent || r.dryRun || store.paused() || !account.configured()
+                || !store.reserveEmailToday(r.email)) return false;
+        store.clearEmailRetry(r.id);
+        deliver(context, store, r, account, message, whenDone);
+        return true;
+    }
+
+    private static void deliver(Context context, ReminderStore store, Reminder r, MailAccount account,
+                                String message, Runnable whenDone) {
+        String label = r.title() + " (email)";
         String subject = context.getString(R.string.email_subject);
         Handler main = new Handler(Looper.getMainLooper());
         new Thread(() -> {
             String problem = null;
+            boolean refused = false;
             try { account.send(r.email, subject, message); }
+            catch (SmtpClient.NotSent error) { problem = String.valueOf(error.getMessage()); refused = true; }
             catch (java.io.IOException | RuntimeException error) { problem = String.valueOf(error.getMessage()); }
             String failed = problem;
+            boolean notSent = refused;
             main.post(() -> {
+                if (notSent) {
+                    store.releaseEmail(r.email);
+                    store.setEmailRetry(r.id, r.email, message);
+                }
                 store.addResult(label, failed == null ? "Email sent" : "Failed: email not sent (" + failed + ")");
                 if (failed != null) Notifications.failure(context, r, context.getString(R.string.mail_not_sent));
                 whenDone.run();
