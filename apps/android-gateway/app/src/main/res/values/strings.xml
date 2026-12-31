@@ -45,7 +45,7 @@
     <string name="sim_label">%1$s · SIM %2$d</string>
     <string name="sim_permission_needed">SIM selection needs Phone permission. The default SIM can still be used.</string>
     <string name="send_real_sms">Send a real SMS?</string>
-    <string name="test_sms_warning">This sends one SMS to the recipient and may incur carrier charges. Continue only if they consented.</string>
+    <string name="test_sms_warning">This sends one SMS to the recipient and may incur carrier charges. It counts as today’s message, so no reminder will text this number again today. Continue only if they consented.</string>
     <string name="send_sms">Send SMS</string>
     <string name="api_accepted">Android accepted the SMS.</string>
     <string name="test_failed">The test SMS failed. See History.</string>
@@ -287,4 +287,5 @@
     <string name="mail_setup">Set up sender email</string>
     <string name="quick_email">Email reminder</string>
     <string name="notify_email_text">%1$s · accepted by the mail server</string>
+    <string name="test_already_sent">This number already had a message today. Nothing was sent.</string>
 </resources>

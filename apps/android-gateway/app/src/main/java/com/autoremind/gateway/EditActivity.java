@@ -355,6 +355,8 @@ public final class EditActivity extends Activity {
         String text = store.sign(MessageTemplate.render(draft.messageFor(draft.sentCount), LocalDate.now(Scheduling.INDIA), draft.endDate));
         int sim = draft.sim >= 0 ? draft.sim : store.defaultSim();
         if (!SmsBudget.allows(store.smsLimit(), store.smsUsedThisMonth(), SmsBudget.parts(text))) { Ui.toast(this, R.string.limit_reached); return; }
+        // A test is today's message to this number, so it is recorded before sending like any other.
+        if (!store.reserveToday(draft.phone)) { Ui.toast(this, R.string.test_already_sent); return; }
         store.addSmsUsed(SmsBudget.parts(text));
         SmsAttempt.send(new AndroidSmsTransport(this, label), true, draft.consent, draft.phone, text, sim < 0 ? null : sim,
                 new SmsTransport.Callback() {

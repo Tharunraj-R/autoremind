@@ -28,7 +28,7 @@ final class Plan {
             int left = r.maxSends > 0 && !r.sendLimitReached() ? r.maxSends - r.sentCount : Integer.MAX_VALUE;
             LocalDate used = reserved.apply(r);
             for (LocalDate day = today; !day.isAfter(last) && left > 0; day = day.plusDays(1)) {
-                if (quiet.contains(day) || day.equals(used) || !Scheduling.isSendDay(day, r.days, r.endDate, r.skipDate)) continue;
+                if (quiet.contains(day) || DailyReservation.used(day, used) || !Scheduling.isSendDay(day, r.days, r.endDate, r.skipDate)) continue;
                 ZonedDateTime at = day.atTime(r.hour, r.minute).atZone(Scheduling.INDIA);
                 if (!at.toInstant().isAfter(now)) continue;
                 left--;

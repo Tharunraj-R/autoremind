@@ -107,7 +107,7 @@ public final class ReminderStore {
 
     public boolean reserveToday(String phone) {
         String key = reservationKey(phone);
-        if (LocalDate.now(Scheduling.INDIA).equals(reservedDate(phone))) return false;
+        if (DailyReservation.used(LocalDate.now(Scheduling.INDIA), reservedDate(phone))) return false;
         return new DailyReservation(new DailyReservation.Store() {
             @Override public String read() { return prefs.getString(key, ""); }
             @Override public boolean write(String date) { return prefs.edit().putString(key, date).commit(); }
@@ -174,7 +174,11 @@ public final class ReminderStore {
     }
 
     /** Undone only when the server definitely did not take the email. */
-    void releaseEmail(String address) { prefs.edit().remove("reserved_mail_" + address.toLowerCase(Locale.ROOT)).commit(); }
+    void releaseEmail(String address) {
+        // Today opens up again; earlier days stay used.
+        prefs.edit().putString("reserved_mail_" + address.toLowerCase(Locale.ROOT),
+                LocalDate.now(Scheduling.INDIA).minusDays(1).toString()).commit();
+    }
 
     /** The text of today's refused email, or null when there is nothing to send again. */
     String emailRetry(int id, String address) {

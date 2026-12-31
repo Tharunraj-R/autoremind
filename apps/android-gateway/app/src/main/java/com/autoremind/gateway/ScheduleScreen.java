@@ -144,7 +144,7 @@ final class ScheduleScreen {
         row.findViewById(R.id.scheduleMain).setOnClickListener(v -> app.edit(r.id));
         row.findViewById(R.id.scheduleMore).setOnClickListener(v -> menu(v, r, active, today));
         View late = row.findViewById(R.id.scheduleSendMissed);
-        boolean missed = active && !store.paused() && today.equals(r.missedDate) && !today.equals(store.reservedDate(r));
+        boolean missed = active && !store.paused() && today.equals(r.missedDate) && !DailyReservation.used(today, store.reservedDate(r));
         late.setVisibility(missed ? View.VISIBLE : View.GONE);
         late.setOnClickListener(v -> app.confirmMissed(r.id));
         return row;

@@ -62,6 +62,10 @@ public class CoreLogicTest {
         assertEquals(day.toString(), stored[0]);
         assertFalse(reservation.reserve(day));
         assertTrue(reservation.reserve(day.plusDays(1)));
+        // The phone's date turned back.
+        assertFalse(reservation.reserve(day));
+        assertFalse(reservation.reserve(day.minusDays(30)));
+        assertEquals(day.plusDays(1).toString(), stored[0]);
     }
     @Test public void changingConfigurationDoesNotClearSameDayDuplicateReservation() {
         final String[] stored = {"2026-12-09"};
@@ -385,6 +389,13 @@ public class CoreLogicTest {
         Backup backup = new Backup();
         backup.reminders.add(r);
         assertEquals("friend@example.com", Backup.parse(backup.export()).reminders.get(0).email);
+    }
+    @Test public void turningTheDateBackSchedulesNothingUpToTheLastAttempt() {
+        LocalDate last = LocalDate.of(2027, 1, 20);
+        ZonedDateTime next = Scheduling.nextUnreserved(NOON, 15, 0, Scheduling.INDIA, Scheduling.ALL_DAYS, null, null, last);
+        assertEquals(last.plusDays(1), next.toLocalDate());
+        assertTrue(week(planned(15), java.util.Collections.emptySet(), last).isEmpty());
+        assertNull(Scheduling.nextUnreserved(NOON, 15, 0, Scheduling.INDIA, Scheduling.ALL_DAYS, last, null, last));
     }
     @Test public void historyExportQuotesCellsAndDefusesFormulas() {
         String csv = ActivityStats.csv(ActivityLog.parse("01 Jan 2027, 09:00 AM · =SUM(\"A\") · Failed: no, signal"));

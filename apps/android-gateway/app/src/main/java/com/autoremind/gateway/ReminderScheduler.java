@@ -69,7 +69,7 @@ public final class ReminderScheduler {
 
     static void noteMissed(Context context, ReminderStore store, Reminder r) {
         java.time.LocalDate today = java.time.LocalDate.now(Scheduling.INDIA);
-        if (today.equals(r.missedDate) || today.equals(store.reservedDate(r))) return;
+        if (today.equals(r.missedDate) || DailyReservation.used(today, store.reservedDate(r))) return;
         r.missedDate = today;
         store.save(r);
         store.addResult(r.title(), "Missed: the phone could not send on time");

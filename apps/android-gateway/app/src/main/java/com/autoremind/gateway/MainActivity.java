@@ -230,7 +230,7 @@ public final class MainActivity extends Activity {
         if (r.sendLimitReached()) r.sentCount = 0;
         r.armedAt = 0;
         if (ReminderScheduler.next(store, r) == null) { Ui.toast(this, R.string.no_send_day); return; }
-        if (LocalDate.now(Scheduling.INDIA).equals(store.reservedDate(r))) Ui.toast(this, R.string.today_already_used);
+        if (DailyReservation.used(LocalDate.now(Scheduling.INDIA), store.reservedDate(r))) Ui.toast(this, R.string.today_already_used);
         r.enabled = true;
         store.save(r);
         ReminderScheduler.sync(this, store, r, true);

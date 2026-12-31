@@ -38,7 +38,7 @@ public final class Scheduling {
     public static boolean missedToday(long armedAt, long now, LocalDate reservedDate) {
         if (armedAt <= 0 || now - armedAt <= DELIVERY_GRACE_MILLIS) return false;
         LocalDate today = Instant.ofEpochMilli(now).atZone(INDIA).toLocalDate();
-        return Instant.ofEpochMilli(armedAt).atZone(INDIA).toLocalDate().equals(today) && !today.equals(reservedDate);
+        return Instant.ofEpochMilli(armedAt).atZone(INDIA).toLocalDate().equals(today) && !DailyReservation.used(today, reservedDate);
     }
 
     /** nextUnreserved, also passing over the user's quiet days. */
@@ -58,12 +58,14 @@ public final class Scheduling {
         return armedAt > now || now - armedAt > DELIVERY_GRACE_MILLIS;
     }
 
-    /** Like nextOccurrence, but never returns the date that already used its one attempt. */
+    /** Like nextOccurrence, but never returns a date on or before the last attempt. */
     public static ZonedDateTime nextUnreserved(Instant now, int hour, int minute, ZoneId zone,
                                                int daysMask, LocalDate endDate, LocalDate skipDate, LocalDate reservedDate) {
         ZonedDateTime next = nextOccurrence(now, hour, minute, zone, daysMask, endDate, skipDate);
-        if (next == null || !next.toLocalDate().equals(reservedDate)) return next;
-        return nextOccurrence(next.toInstant(), hour, minute, zone, daysMask, endDate, skipDate);
+        while (next != null && DailyReservation.used(next.toLocalDate(), reservedDate)) {
+            next = nextOccurrence(next.toInstant(), hour, minute, zone, daysMask, endDate, skipDate);
+        }
+        return next;
     }
 
     /** Next allowed send time, or null when no day is selected or the end date leaves none. */
