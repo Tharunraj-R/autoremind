@@ -16,7 +16,14 @@ import java.util.List;
 public final class AndroidSmsTransport implements SmsTransport {
     private final Context context;
     private final int reminderId;
-    /** Results are attributed to this reminder; pass -1 for a test message. */
+    static final String EXTRA_LABEL = "label";
+    private String label = "";
+    /** A test message: results are filed under this label instead of a reminder. */
+    AndroidSmsTransport(Context context, String label) {
+        this(context, -1);
+        this.label = label;
+    }
+    /** Results are attributed to this reminder. */
     public AndroidSmsTransport(Context context, int reminderId) {
         this.context = context.getApplicationContext();
         this.reminderId = reminderId;
@@ -52,10 +59,10 @@ public final class AndroidSmsTransport implements SmsTransport {
             ArrayList<PendingIntent> delivered = new ArrayList<>();
             for (int i = 0; i < parts.size(); i++) {
                 Intent sentIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_SENT);
-                sentIntent.putExtra("part", i).putExtra(ReminderScheduler.EXTRA_ID, reminderId);
+                sentIntent.putExtra("part", i).putExtra(ReminderScheduler.EXTRA_ID, reminderId).putExtra(EXTRA_LABEL, label);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
                 sent.add(PendingIntent.getBroadcast(context, (int) (System.nanoTime() + i), sentIntent, flags));
-                Intent deliveredIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_DELIVERED).putExtra(ReminderScheduler.EXTRA_ID, reminderId);
+                Intent deliveredIntent = new Intent(context, SmsResultReceiver.class).setAction(SmsResultReceiver.ACTION_DELIVERED).putExtra(ReminderScheduler.EXTRA_ID, reminderId).putExtra(EXTRA_LABEL, label);
                 delivered.add(PendingIntent.getBroadcast(context, (int) (System.nanoTime() + i + parts.size()), deliveredIntent, flags));
             }
             manager.sendMultipartTextMessage(recipient, null, parts, sent, delivered);

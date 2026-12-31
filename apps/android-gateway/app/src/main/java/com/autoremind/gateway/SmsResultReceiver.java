@@ -13,7 +13,8 @@ public final class SmsResultReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         ReminderStore store = new ReminderStore(context);
         Reminder r = store.get(intent.getIntExtra(ReminderScheduler.EXTRA_ID, -1));
-        String label = r == null ? "" : r.title();
+        String testLabel = intent.getStringExtra(AndroidSmsTransport.EXTRA_LABEL);
+        String label = r != null ? r.title() : testLabel == null ? "" : testLabel;
         if (ACTION_DELIVERED.equals(intent.getAction())) {
             store.addResult(label, SmsCallbackStatus.deliveryResult(getResultCode(), android.app.Activity.RESULT_OK));
             return;

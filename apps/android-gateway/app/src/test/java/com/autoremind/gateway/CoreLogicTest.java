@@ -168,13 +168,6 @@ public class CoreLogicTest {
         assertEquals("0 days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 12), end));
         assertEquals("{days} days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 1), null));
     }
-    @Test public void historyLinesAreGroupedForDisplay() {
-        assertEquals(HistoryKind.SUCCESS, HistoryKind.of("x · Handed to Android SMS API"));
-        assertEquals(HistoryKind.SUCCESS, HistoryKind.of("x · Delivery report: delivered"));
-        assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Carrier submission failed (2)"));
-        assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Test SMS failed: no SIM"));
-        assertEquals(HistoryKind.NOTICE, HistoryKind.of("x · Delivery pending (report not confirmed)"));
-    }
     @Test public void oldSingleReminderIsCarriedOver() {
         java.util.Map<String, Object> old = new java.util.HashMap<>();
         old.put("recipient", "+12025550123"); old.put("consent", true); old.put("enabled", false); old.put("hour", 8);
@@ -236,5 +229,33 @@ public class CoreLogicTest {
         assertEquals("9876543210", PhoneNumbers.clean("098765 43210"));
         assertEquals("+12025550123", PhoneNumbers.clean("00 1 (202) 555.0123"));
         assertEquals(ReminderStore.reservationKey("+919876543210"), ReminderStore.reservationKey("9876543210"));
+    }
+    @Test public void activityShowsOneRowPerSendWithItsStrongestStatus() {
+        java.util.List<ActivityLog.Entry> rows = ActivityLog.parse(
+                "01 Jan 2027, 09:01 AM · Ravi · Delivery report: delivered\n"
+                + "01 Jan 2027, 09:00 AM · Ravi · Carrier accepted SMS part\n"
+                + "01 Jan 2027, 09:00 AM · Ravi · Handed to Android SMS API\n"
+                + "31 Dec 2026, 09:00 AM · Ravi · Handed to Android SMS API\n"
+                + "31 Dec 2026, 08:00 AM · Paused all reminders");
+        assertEquals(3, rows.size());
+        assertEquals(ActivityLog.Status.DELIVERED, rows.get(0).status);
+        assertEquals("09:01 AM", rows.get(0).time);
+        assertEquals(ActivityLog.Status.PENDING, rows.get(1).status);
+        assertEquals("31 Dec 2026", rows.get(1).date);
+        assertEquals(ActivityLog.Status.INFO, rows.get(2).status);
+    }
+    @Test public void activityReadsVersionOneLines() {
+        java.util.List<ActivityLog.Entry> rows = ActivityLog.parse("09 Dec 2026, 02:35 AM | · Handed to Android SMS API");
+        assertEquals(ActivityLog.Status.PENDING, rows.get(0).status);
+        assertEquals("Handed to Android SMS API", rows.get(0).detail);
+    }
+    @Test public void activityKeepsFailuresAndTestsApart() {
+        java.util.List<ActivityLog.Entry> rows = ActivityLog.parse(
+                "01 Jan 2027, 10:00 AM · Carrier submission failed (2)\n"
+                + "01 Jan 2027, 09:00 AM · Ravi · Handed to Android SMS API");
+        assertEquals(2, rows.size());
+        assertEquals(ActivityLog.Status.FAILED, rows.get(0).status);
+        assertEquals("", rows.get(0).label);
+        assertEquals("Ravi", rows.get(1).label);
     }
 }

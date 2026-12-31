@@ -21,18 +21,27 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
+import android.widget.ImageView;
 import android.widget.TextView;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51;
-    private static final int[] PAGES = {R.id.pageHome, R.id.pageSubs, R.id.pageHistory, R.id.pageSettings};
-    private static final int[] TABS = {R.id.tabHome, R.id.tabSubs, R.id.tabHistory, R.id.tabSettings};
+    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52;
+    private static final int[] PAGES = {R.id.pageHome, R.id.pageSchedule, R.id.pageActivity, R.id.pageSettings};
+    private static final int[] TABS = {R.id.tabHome, R.id.tabSchedule, R.id.tabActivity, R.id.tabSettings};
     private ReminderStore store;
     private CountdownRingView ring;
+    private static final int[] FILTERS = {R.id.filterAll, R.id.filterSent, R.id.filterPending, R.id.filterFailed};
+    private static final DateTimeFormatter LOG_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
     private ZonedDateTime soonest;
+    private Reminder soonestReminder;
+    private int filter;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -47,12 +56,18 @@ public final class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         store = new ReminderStore(this);
         ring = findViewById(R.id.ring);
+        // "Auto" in white, "Remind" in green.
+        android.text.SpannableString brand = new android.text.SpannableString(getString(R.string.app_name));
+        brand.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.text_primary)), 0, 4, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        ((TextView) findViewById(R.id.brand)).setText(brand);
         for (int i = 0; i < TABS.length; i++) { int page = i; Ui.click(this, TABS[i], () -> showPage(page)); }
         showPage(state == null ? 0 : state.getInt("page"));
-        Ui.click(this, R.id.addReminderButton, () -> {
-            if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
-            else edit(0);
-        });
+        Ui.click(this, R.id.addReminderButton, this::addReminder);
+        Ui.click(this, R.id.addReminderButton2, this::addReminder);
+        Ui.click(this, R.id.settingsIcon, () -> showPage(3));
+        Ui.click(this, R.id.viewSchedule, () -> showPage(1));
+        Ui.click(this, R.id.attention, () -> showPage(3));
+        for (int i = 0; i < FILTERS.length; i++) { int which = i; Ui.click(this, FILTERS[i], () -> { filter = which; showActivity(); }); }
         Ui.click(this, R.id.pauseButton, () -> {
             store.setPaused(!store.paused());
             store.addResult("", store.paused() ? "Paused all reminders" : "Resumed reminders");
@@ -65,7 +80,8 @@ public final class MainActivity extends Activity {
         Ui.click(this, R.id.checkSms, () -> requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION));
         Ui.click(this, R.id.checkAlarm, this::openExactAlarmSettings);
         Ui.click(this, R.id.checkNotify, this::askNotifications);
-        Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        // The app's own page, where Battery usage can be set to unrestricted.
+        Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         ((TextView) findViewById(R.id.versionText)).setText(getString(R.string.version_info, AppUpdater.installedVersion(this)));
         Ui.click(this, R.id.updateButton, this::checkForUpdate);
         Ui.click(this, R.id.backupButton, () -> new AlertDialog.Builder(this).setTitle(R.string.backup).setMessage(R.string.backup_warning)
@@ -95,7 +111,11 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void edit(int id) { startActivity(new Intent(this, EditActivity.class).putExtra(ReminderScheduler.EXTRA_ID, id)); }
+    private void addReminder() {
+        if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
+        else edit(0);
+    }
+    private void edit(int id) { startActivityForResult(new Intent(this, EditActivity.class).putExtra(ReminderScheduler.EXTRA_ID, id), EDIT); }
 
     private void openExactAlarmSettings() {
         if (Build.VERSION.SDK_INT >= 31 && !ReminderScheduler.hasExactAlarmAccess(this))
@@ -156,72 +176,123 @@ public final class MainActivity extends Activity {
         LinearLayout list = findViewById(R.id.reminderList);
         list.removeAllViews();
         soonest = null;
+        soonestReminder = null;
         int running = 0;
+        List<Reminder> upcoming = new ArrayList<>();
         for (Reminder r : store.all()) {
             if (r.enabled && !eligible) { r.enabled = false; store.save(r); ReminderScheduler.cancel(this, r.id); }
             boolean active = r.enabled && r.consent;
             ZonedDateTime due = active ? ReminderScheduler.next(store, r) : null;
             if (active) running++;
-            if (due != null && !store.paused() && (soonest == null || due.isBefore(soonest))) soonest = due;
-
-            View card = getLayoutInflater().inflate(R.layout.item_reminder, list, false);
-            ((TextView) card.findViewById(R.id.itemTitle)).setText(r.title());
-            TextView state = card.findViewById(R.id.itemState);
-            int label = active ? (store.paused() ? R.string.paused : R.string.running) : r.done ? R.string.done : R.string.stopped;
-            state.setText(label);
-            state.setTextColor(getColor(label == R.string.running || label == R.string.done ? R.color.success
-                    : label == R.string.paused ? R.color.warning : R.color.text_muted));
-            ((TextView) card.findViewById(R.id.itemNext)).setText(due == null
-                    ? getString(R.string.no_schedule) : getString(R.string.next_reminder, due.format(Ui.when())));
-            ((TextView) card.findViewById(R.id.itemMessage)).setText(
-                    MessageTemplate.render(r.message, due == null ? today : due.toLocalDate(), r.endDate));
-            ((TextView) card.findViewById(R.id.itemRecipient)).setText(getString(R.string.preview_to, r.maskedPhone()));
-
-            Button toggle = card.findViewById(R.id.itemToggle);
-            toggle.setText(active ? R.string.stop : R.string.start);
-            toggle.setOnClickListener(v -> { if (active) stop(r); else start(r); });
-            Button skip = card.findViewById(R.id.itemSkip);
-            skip.setVisibility(active ? View.VISIBLE : View.GONE);
-            skip.setText(r.skipDate != null && !r.skipDate.isBefore(today) ? R.string.undo_skip : R.string.skip_next);
-            skip.setOnClickListener(v -> toggleSkip(r));
-            Button done = card.findViewById(R.id.itemDone);
-            done.setVisibility(r.done ? View.GONE : View.VISIBLE);
-            done.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(R.string.mark_done).setMessage(R.string.mark_done_help)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.mark_done, (d, w) -> { ActionReceiver.markDone(this, r.id); refresh(); }).show());
-            card.findViewById(R.id.itemEdit).setOnClickListener(v -> edit(r.id));
-            list.addView(card);
+            if (due != null && !store.paused() && (soonest == null || due.isBefore(soonest))) { soonest = due; soonestReminder = r; }
+            if (!r.done) upcoming.add(r);
+            list.addView(card(r, active, due, today, list));
         }
         findViewById(R.id.emptyText).setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
 
         TextView status = findViewById(R.id.statusText);
-        status.setText(store.paused() ? getString(R.string.paused) : running == 0 ? getString(R.string.stopped) : getString(R.string.running_count, running));
-        status.setTextColor(getColor(store.paused() ? R.color.warning : running > 0 ? R.color.success : R.color.text_primary));
+        status.setText(store.paused() ? getString(R.string.paused) : running == 0 ? getString(R.string.stopped) : getString(R.string.active_automation));
+        status.setTextColor(getColor(store.paused() ? R.color.warning : running > 0 ? R.color.primary : R.color.text_muted));
         Button pause = findViewById(R.id.pauseButton);
-        pause.setText(store.paused() ? R.string.resume_all : R.string.pause_all);
+        pause.setText(store.paused() ? R.string.resume : R.string.pause);
         pause.setVisibility(running > 0 || store.paused() ? View.VISIBLE : View.GONE);
-        ((TextView) findViewById(R.id.nextText)).setText(soonest == null
-                ? getString(R.string.no_schedule) : getString(R.string.next_reminder, soonest.format(Ui.when())));
         updateRing();
 
-        check(R.id.checkSms, R.string.check_sms, ReminderScheduler.canSend(this));
-        check(R.id.checkAlarm, R.string.check_alarm, ReminderScheduler.hasExactAlarmAccess(this));
-        check(R.id.checkNotify, R.string.check_notify, Notifications.allowed(this));
+        ((TextView) findViewById(R.id.statSent)).setText(String.valueOf(store.successCount()));
+        ((TextView) findViewById(R.id.statScheduled)).setText(String.valueOf(running));
+        ((TextView) findViewById(R.id.statFailed)).setText(String.valueOf(store.failureCount()));
+        showUpcoming(upcoming);
+
+        boolean sms = ReminderScheduler.canSend(this), alarm = ReminderScheduler.hasExactAlarmAccess(this), notify = Notifications.allowed(this);
+        check(R.id.checkSms, R.string.check_sms, sms);
+        check(R.id.checkAlarm, R.string.check_alarm, alarm);
+        check(R.id.checkNotify, R.string.check_notify, notify);
         PowerManager power = getSystemService(PowerManager.class);
-        check(R.id.checkBattery, R.string.check_battery, power != null && power.isIgnoringBatteryOptimizations(getPackageName()));
+        boolean battery = power != null && power.isIgnoringBatteryOptimizations(getPackageName());
+        check(R.id.checkBattery, R.string.check_battery, battery);
+        findViewById(R.id.attention).setVisibility(sms && alarm && notify && battery ? View.GONE : View.VISIBLE);
 
         showSubscriptions();
-        ((TextView) findViewById(R.id.countersText)).setText(getString(R.string.handoff_counters, store.successCount(), store.failureCount()));
-        showHistory();
+        showActivity();
+    }
+
+    private View card(Reminder r, boolean active, ZonedDateTime due, LocalDate today, LinearLayout parent) {
+        View card = getLayoutInflater().inflate(R.layout.item_reminder, parent, false);
+        ((TextView) card.findViewById(R.id.itemTitle)).setText(r.title());
+        TextView state = card.findViewById(R.id.itemState);
+        int label = active ? (store.paused() ? R.string.paused : R.string.running) : r.done ? R.string.done : R.string.stopped;
+        state.setText(label);
+        state.setTextColor(getColor(label == R.string.running || label == R.string.done ? R.color.primary
+                : label == R.string.paused ? R.color.warning : R.color.text_muted));
+        ((TextView) card.findViewById(R.id.itemNext)).setText(due == null
+                ? getString(R.string.no_schedule) : getString(R.string.next_reminder, due.format(Ui.when())));
+        ((TextView) card.findViewById(R.id.itemMessage)).setText(
+                MessageTemplate.render(r.message, due == null ? today : due.toLocalDate(), r.endDate));
+        ((TextView) card.findViewById(R.id.itemRecipient)).setText(getString(R.string.preview_to, r.maskedPhone()));
+
+        Button toggle = card.findViewById(R.id.itemToggle);
+        toggle.setText(active ? R.string.stop : R.string.start);
+        toggle.setOnClickListener(v -> { if (active) stop(r); else start(r); });
+        Button skip = card.findViewById(R.id.itemSkip);
+        skip.setVisibility(active ? View.VISIBLE : View.GONE);
+        skip.setText(r.skipDate != null && !r.skipDate.isBefore(today) ? R.string.undo_skip : R.string.skip_next);
+        skip.setOnClickListener(v -> toggleSkip(r));
+        Button done = card.findViewById(R.id.itemDone);
+        done.setVisibility(r.done ? View.GONE : View.VISIBLE);
+        done.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(R.string.mark_done).setMessage(R.string.mark_done_help)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mark_done, (d, w) -> { ActionReceiver.markDone(this, r.id); refresh(); }).show());
+        card.findViewById(R.id.itemEdit).setOnClickListener(v -> edit(r.id));
+        return card;
+    }
+
+    /** Up to three reminders: running ones in send order, then stopped ones. */
+    private void showUpcoming(List<Reminder> reminders) {
+        reminders.sort(java.util.Comparator.comparingLong(r -> {
+            ZonedDateTime due = r.enabled ? ReminderScheduler.next(store, r) : null;
+            return due == null ? Long.MAX_VALUE : due.toEpochSecond();
+        }));
+        LinearLayout list = findViewById(R.id.upcomingList);
+        list.removeAllViews();
+        for (Reminder r : reminders.subList(0, Math.min(3, reminders.size()))) {
+            View row = getLayoutInflater().inflate(R.layout.row_entry, list, false);
+            ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(R.drawable.ic_chat);
+            ((TextView) row.findViewById(R.id.rowTitle)).setText(r.title());
+            ((TextView) row.findViewById(R.id.rowSubtitle)).setText(getString(R.string.row_schedule, repeatText(r.days), clock(r.hour, r.minute)));
+            boolean next = soonestReminder != null && soonestReminder.id == r.id;
+            badge(row.findViewById(R.id.rowBadge), next ? getString(R.string.next_badge) : r.enabled ? "›" : getString(R.string.stopped),
+                    next ? R.color.primary : R.color.text_muted);
+            row.findViewById(R.id.rowTime).setVisibility(View.GONE);
+            row.setOnClickListener(v -> showPage(1));
+            list.addView(row);
+        }
+        findViewById(R.id.upcomingEmpty).setVisibility(reminders.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private String repeatText(int days) {
+        if (days == Scheduling.ALL_DAYS) return getString(R.string.daily);
+        int[] names = {R.string.day0, R.string.day1, R.string.day2, R.string.day3, R.string.day4, R.string.day5, R.string.day6};
+        List<String> chosen = new ArrayList<>();
+        for (int i = 0; i < names.length; i++) if ((days & (1 << i)) != 0) chosen.add(getString(names[i]));
+        return String.join(", ", chosen);
+    }
+    private static String clock(int hour, int minute) {
+        return java.time.LocalTime.of(hour, minute).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH));
+    }
+    private void badge(TextView view, String text, int color) {
+        view.setText(text);
+        view.setTextColor(getColor(color));
     }
 
     private void updateRing() {
-        ring.setRemaining(soonest == null ? -1 : Math.max(0, soonest.toInstant().toEpochMilli() - System.currentTimeMillis()));
+        if (soonest == null) ring.show("--:--", getString(R.string.no_schedule), -1);
+        else ring.show(clock(soonest.getHour(), soonest.getMinute()), getString(R.string.ring_subtitle, soonestReminder.title()),
+                Math.max(0, soonest.toInstant().toEpochMilli() - System.currentTimeMillis()));
     }
     private void check(int id, int label, boolean ok) {
         TextView row = findViewById(id);
         row.setText(getString(ok ? R.string.check_ok : R.string.check_todo, getString(label)));
-        row.setTextColor(getColor(ok ? R.color.success : R.color.warning));
+        row.setTextColor(getColor(ok ? R.color.primary : R.color.warning));
     }
 
     private void showSubscriptions() {
@@ -293,10 +364,10 @@ public final class MainActivity extends Activity {
     private void remindBySms(Subscription item) {
         if (store.all().size() >= Reminder.MAX_REMINDERS) { Ui.toast(this, R.string.reminder_limit); return; }
         LocalDate renewal = item.upcoming(LocalDate.now(Scheduling.INDIA));
-        startActivity(new Intent(this, EditActivity.class)
+        startActivityForResult(new Intent(this, EditActivity.class)
                 .putExtra(EditActivity.EXTRA_NAME, item.name)
                 .putExtra(EditActivity.EXTRA_MESSAGE, getString(R.string.sub_message, item.name))
-                .putExtra(EditActivity.EXTRA_END_DATE, renewal.toString()));
+                .putExtra(EditActivity.EXTRA_END_DATE, renewal.toString()), EDIT);
     }
 
     private void pickFile(Intent intent, int request) {
@@ -309,7 +380,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (resultCode != RESULT_OK || data == null) return;
+        if (requestCode == EDIT) {
+            Reminder saved = store.get(data.getIntExtra(ReminderScheduler.EXTRA_ID, 0));
+            if (saved != null) start(saved);
+            return;
+        }
+        if (data.getData() == null) return;
         if (requestCode == SAVE_BACKUP) saveBackup(data.getData());
         else if (requestCode == OPEN_BACKUP) readBackup(data.getData());
     }
@@ -348,18 +425,47 @@ public final class MainActivity extends Activity {
                 }).show();
     }
 
-    private void showHistory() {
-        LinearLayout list = findViewById(R.id.historyList);
+    /** One card per day, filtered by the selected chip. */
+    private void showActivity() {
+        for (int i = 0; i < FILTERS.length; i++) findViewById(FILTERS[i]).setSelected(i == filter);
+        LinearLayout list = findViewById(R.id.activityList);
         list.removeAllViews();
-        String stored = store.history();
-        for (String line : (stored.isEmpty() ? getString(R.string.no_attempts) : stored).split("\\n")) {
-            HistoryKind kind = HistoryKind.of(line);
-            TextView row = new TextView(this);
-            row.setText(line);
-            row.setTextSize(13);
-            row.setPadding(0, Math.round(10 * getResources().getDisplayMetrics().density), 0, 0);
-            row.setTextColor(getColor(kind == HistoryKind.SUCCESS ? R.color.success : kind == HistoryKind.FAILURE ? R.color.error : R.color.text_muted));
-            list.addView(row);
+        LinearLayout day = null;
+        String date = null;
+        for (ActivityLog.Entry entry : ActivityLog.parse(store.history())) {
+            ActivityLog.Status status = entry.status;
+            if (filter == 1 && status != ActivityLog.Status.SENT && status != ActivityLog.Status.DELIVERED) continue;
+            if (filter == 2 && status != ActivityLog.Status.PENDING) continue;
+            if (filter == 3 && status != ActivityLog.Status.FAILED) continue;
+            if (!entry.date.equals(date)) {
+                date = entry.date;
+                day = (LinearLayout) getLayoutInflater().inflate(R.layout.card_day, list, false);
+                ((TextView) day.findViewById(R.id.dayTitle)).setText(dayTitle(date));
+                list.addView(day);
+            }
+            View row = getLayoutInflater().inflate(R.layout.row_entry, day, false);
+            ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(status == ActivityLog.Status.INFO ? R.drawable.ic_info : R.drawable.ic_chat);
+            ((TextView) row.findViewById(R.id.rowTitle)).setText(entry.label.isEmpty() ? getString(R.string.sms) : entry.label);
+            ((TextView) row.findViewById(R.id.rowSubtitle)).setText(entry.detail);
+            ((TextView) row.findViewById(R.id.rowTime)).setText(entry.time);
+            TextView badge = row.findViewById(R.id.rowBadge);
+            if (status == ActivityLog.Status.INFO) badge.setVisibility(View.GONE);
+            else if (status == ActivityLog.Status.FAILED) badge(badge, getString(R.string.status_failed), R.color.error);
+            else if (status == ActivityLog.Status.PENDING) badge(badge, getString(R.string.status_pending), R.color.warning);
+            else badge(badge, getString(status == ActivityLog.Status.DELIVERED ? R.string.status_delivered : R.string.status_sent), R.color.primary);
+            day.addView(row);
+        }
+        findViewById(R.id.activityEmpty).setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private String dayTitle(String stored) {
+        try {
+            LocalDate day = LocalDate.parse(stored, LOG_DATE), today = LocalDate.now(Scheduling.INDIA);
+            String text = day.format(Ui.date());
+            if (day.equals(today)) return getString(R.string.today, text);
+            return day.equals(today.minusDays(1)) ? getString(R.string.yesterday, text) : text;
+        } catch (java.time.DateTimeException other) {
+            return stored;
         }
     }
 

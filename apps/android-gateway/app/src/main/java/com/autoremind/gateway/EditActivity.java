@@ -22,6 +22,7 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.ToggleButton;
 import java.time.LocalDate;
@@ -83,8 +84,19 @@ public final class EditActivity extends Activity {
                 requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, PHONE_PERMISSION);
             else updateSims();
         });
-        Ui.click(this, R.id.testButton, this::confirmTest);
-        Ui.click(this, R.id.saveButton, this::save);
+        Ui.click(this, R.id.backButton, this::finish);
+        Ui.click(this, R.id.whatsappChannel, () -> Ui.toast(this, R.string.whatsapp_unavailable));
+        findViewById(R.id.smsChannel).setSelected(true);
+        ((TextView) findViewById(R.id.editTitle)).setText(saved == null ? R.string.new_reminder_heading : R.string.edit_title);
+        // The switch only asks for one test; it never stays on or schedules anything.
+        Switch test = findViewById(R.id.testSwitch);
+        test.setOnCheckedChangeListener((button, checked) -> {
+            if (!checked) return;
+            test.setChecked(false);
+            confirmTest();
+        });
+        Ui.click(this, R.id.saveButton, () -> save(false));
+        Ui.click(this, R.id.saveStartButton, () -> save(true));
         Ui.click(this, R.id.deleteButton, () -> new AlertDialog.Builder(this).setTitle(R.string.delete).setMessage(R.string.delete_reminder_help)
                 .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
                     ReminderScheduler.cancel(this, draft.id);
@@ -127,11 +139,13 @@ public final class EditActivity extends Activity {
             draft.sim = subscriptionIds.get(sims.getSelectedItemPosition());
     }
 
-    private void save() {
+    /** Starting is left to the main screen, which checks consent, permissions and the plan. */
+    private void save(boolean thenStart) {
         read();
         if (!Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
         if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
         if (!store.save(draft)) { Ui.toast(this, R.string.settings_save_failed); return; }
+        if (thenStart) setResult(RESULT_OK, new Intent().putExtra(ReminderScheduler.EXTRA_ID, draft.id));
         finish();
     }
 
@@ -139,11 +153,13 @@ public final class EditActivity extends Activity {
         String rendered = MessageTemplate.render(message.getText().toString(), LocalDate.now(Scheduling.INDIA), draft.endDate);
         int[] length = SmsMessage.calculateLength(rendered, false);
         ((TextView) findViewById(R.id.lengthText)).setText(getString(R.string.length_info, message.length(), length == null ? 1 : length[0]));
-        ((Button) findViewById(R.id.timeButton)).setText(String.format(Locale.ROOT, "%02d:%02d", draft.hour, draft.minute));
+        ((Button) findViewById(R.id.timeButton)).setText(java.time.LocalTime.of(draft.hour, draft.minute)
+                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)));
         ((Button) findViewById(R.id.endDateButton)).setText(draft.endDate == null
                 ? getString(R.string.no_end_date) : getString(R.string.end_date, draft.endDate.format(Ui.date())));
         findViewById(R.id.lockedText).setVisibility(locked ? View.VISIBLE : View.GONE);
         findViewById(R.id.saveButton).setVisibility(locked ? View.GONE : View.VISIBLE);
+        findViewById(R.id.saveStartButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
         for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.presetButton,
                 R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
@@ -196,9 +212,9 @@ public final class EditActivity extends Activity {
     }
     private void sendTest() {
         if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
-        String label = draft.title();
+        String label = draft.title() + " (test)";
         String text = MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate);
-        SmsAttempt.send(new AndroidSmsTransport(this, -1), true, draft.consent, draft.phone, text, draft.sim < 0 ? null : draft.sim,
+        SmsAttempt.send(new AndroidSmsTransport(this, label), true, draft.consent, draft.phone, text, draft.sim < 0 ? null : draft.sim,
                 new SmsTransport.Callback() {
                     @Override public void onSubmitted() { store.addResult(label, "Test SMS handed to Android API"); Ui.toast(EditActivity.this, R.string.api_accepted); }
                     @Override public void onFailure(String reason) { store.addResult(label, "Test SMS failed: " + reason); Ui.toast(EditActivity.this, R.string.test_failed); }
