@@ -397,6 +397,27 @@ public class CoreLogicTest {
         assertTrue(week(planned(15), java.util.Collections.emptySet(), last).isEmpty());
         assertNull(Scheduling.nextUnreserved(NOON, 15, 0, Scheduling.INDIA, Scheduling.ALL_DAYS, last, null, last));
     }
+    @Test public void engineStateAndCountdownReadCorrectly() {
+        assertEquals(Insight.Engine.ATTENTION, Insight.engine(false, true, 2));
+        assertEquals(Insight.Engine.PAUSED, Insight.engine(true, true, 2));
+        assertEquals(Insight.Engine.STOPPED, Insight.engine(true, false, 0));
+        assertEquals(Insight.Engine.OPERATIONAL, Insight.engine(true, false, 1));
+        assertEquals("2h 14m", Insight.countdown(2 * 3600 + 14 * 60 + 9));
+        assertEquals("14m 05s", Insight.countdown(845));
+        assertEquals("1d 2h", Insight.countdown(93_600));
+        assertEquals("0m 00s", Insight.countdown(-5));
+    }
+    @Test public void journeyFollowsOneAttempt() {
+        java.util.List<ActivityLog.Entry> entries = ActivityLog.parse("01 Jan 2027, 09:01 AM · A · Delivery report: delivered\n"
+                + "01 Jan 2027, 09:00 AM · A · Carrier accepted SMS part\n01 Jan 2027, 09:00 AM · A · Handed to Android SMS API\n"
+                + "01 Jan 2027, 08:00 AM · B · Failed: no signal\n01 Jan 2027, 07:00 AM · C · Dry run: nothing was sent");
+        Insight.Journey a = Insight.journey(entries, "A", "01 Jan 2027");
+        assertEquals("09:00 AM", a.sent);
+        assertEquals("09:01 AM", a.delivered);
+        assertEquals("no signal", Insight.journey(entries, "B", "01 Jan 2027").reason);
+        assertTrue(Insight.journey(entries, "C", "01 Jan 2027").dryRun);
+        assertNull(Insight.journey(entries, "A", "02 Jan 2027"));
+    }
     @Test public void historyExportQuotesCellsAndDefusesFormulas() {
         String csv = ActivityStats.csv(ActivityLog.parse("01 Jan 2027, 09:00 AM · =SUM(\"A\") · Failed: no, signal"));
         assertTrue(csv.startsWith("date,time,reminder,status,detail\r\n"));

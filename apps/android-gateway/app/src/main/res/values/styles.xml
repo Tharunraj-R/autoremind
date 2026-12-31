@@ -128,4 +128,22 @@
         <item name="android:layout_marginEnd">8dp</item>
         <item name="android:textSize">13sp</item>
     </style>
+    <style name="Sheet" parent="android:style/Theme.Material.Dialog">
+        <item name="android:windowAnimationStyle">@style/SheetMotion</item>
+        <item name="android:windowMinWidthMajor">100%</item>
+        <item name="android:windowMinWidthMinor">100%</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorAccent">#35E6A0</item>
+    </style>
+    <style name="SheetMotion">
+        <item name="android:windowEnterAnimation">@anim/sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    </style>
+    <style name="Serif">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:tag">serif</item>
+    </style>
 </resources>

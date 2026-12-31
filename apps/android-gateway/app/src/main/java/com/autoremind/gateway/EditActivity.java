@@ -37,7 +37,7 @@ import org.json.JSONObject;
 public final class EditActivity extends Activity {
     private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41, PICK_CONTACT = 50;
     /** Prefill for a new reminder created from a subscription. */
-    static final String EXTRA_COPY_OF = "copyOf", EXTRA_EMAIL_ONLY = "emailOnly";
+    static final String EXTRA_COPY_OF = "copyOf", EXTRA_DRAFT = "draft";
     static final String EXTRA_NAME = "name", EXTRA_MESSAGE = "message", EXTRA_END_DATE = "endDate";
     private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
     private ReminderStore store;
@@ -80,12 +80,15 @@ public final class EditActivity extends Activity {
             draft.bySms = source.bySms;
             byEmail = !source.bySms;
         }
+        if (saved == null && getIntent().hasExtra(EXTRA_DRAFT)) {
+            try { draft = Reminder.fromJson(new JSONObject(getIntent().getStringExtra(EXTRA_DRAFT))); }
+            catch (JSONException ignored) { }
+        }
         if (state != null) {
             try { draft = Reminder.fromJson(new JSONObject(state.getString("draft", ""))); }
             catch (JSONException ignored) { }
         }
         locked = saved != null && saved.enabled;
-        if (saved == null && getIntent().getBooleanExtra(EXTRA_EMAIL_ONLY, false)) draft.bySms = false;
         byEmail = state != null ? state.getBoolean("byEmail") : byEmail || !draft.bySms || !draft.email.isEmpty();
         name = findViewById(R.id.nameInput); phone = findViewById(R.id.recipientInput); message = findViewById(R.id.messageInput);
         variants = findViewById(R.id.variantsInput); maxSends = findViewById(R.id.maxSendsInput);

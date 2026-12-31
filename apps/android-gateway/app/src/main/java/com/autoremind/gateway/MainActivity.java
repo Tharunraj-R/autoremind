@@ -29,12 +29,17 @@ import java.util.List;
 
 public final class MainActivity extends Activity {
     private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52, UNLOCK = 53, IMPORT_SUBS = 54, EXPORT = 55;
-    private static final int[] PAGES = {R.id.pageHome, R.id.pageSchedule, R.id.pageActivity, R.id.pageSettings};
+    static final int PICK_CONTACT = 56;
+    private static final int[] PAGES = {R.id.pageHome, R.id.pageSchedule, R.id.pageActivity, R.id.pageSettings, R.id.pageDetail};
     private static final int[] TABS = {R.id.tabHome, R.id.tabSchedule, R.id.tabActivity, R.id.tabSettings};
     ReminderStore store;
     private HomeScreen home;
     private ScheduleScreen schedule;
     private ActivityScreen activity;
+    private DetailScreen detail;
+    private QuickSheet sheet;
+    /** The tab to return to from a reminder's details. */
+    private int tab;
     private boolean unlocking;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
@@ -47,11 +52,15 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        Fonts.apply(findViewById(android.R.id.content));
         store = new ReminderStore(this);
         home = new HomeScreen(this);
         schedule = new ScheduleScreen(this);
         activity = new ActivityScreen(this);
-        for (int i = 0; i < TABS.length; i++) { int page = i; Ui.click(this, TABS[i], () -> showPage(page)); }
+        detail = new DetailScreen(this);
+        if (state != null) detail.id = state.getInt("detail");
+        for (int i = 0; i < TABS.length; i++) { int page = i; Ui.click(this, TABS[i], () -> showPage(page)); Gestures.press(findViewById(TABS[i])); }
+        Gestures.press(findViewById(R.id.addReminderButton));
         showPage(state == null ? 0 : state.getInt("page"));
         Ui.click(this, R.id.addReminderButton, this::addReminder);
         Ui.click(this, R.id.addReminderButton2, this::addReminder);
@@ -115,6 +124,7 @@ public final class MainActivity extends Activity {
         WeeklySummaryReceiver.schedule(this, store);
         refresh();
         ticker.post(tick);
+        if (sheet != null && AppLock.required(this)) sheet.dismiss();
     }
     @Override protected void onStart() { super.onStart(); AppLock.onStart(); }
     @Override protected void onStop() { AppLock.onStop(); super.onStop(); }
@@ -150,12 +160,74 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         for (int i = 0; i < PAGES.length; i++) if (findViewById(PAGES[i]).getVisibility() == View.VISIBLE) state.putInt("page", i);
+        state.putInt("detail", detail.id);
     }
     void showPage(int page) {
+        if (page < TABS.length) tab = page;
         for (int i = 0; i < PAGES.length; i++) {
-            findViewById(PAGES[i]).setVisibility(i == page ? View.VISIBLE : View.GONE);
-            findViewById(TABS[i]).setSelected(i == page);
+            View view = findViewById(PAGES[i]);
+            boolean show = i == page;
+            if (show && view.getVisibility() != View.VISIBLE) {
+                view.setAlpha(0f);
+                view.setTranslationY(24 * getResources().getDisplayMetrics().density);
+                view.animate().alpha(1f).translationY(0f).setDuration(220);
+            }
+            view.setVisibility(show ? View.VISIBLE : View.GONE);
         }
+        for (int i = 0; i < TABS.length; i++) findViewById(TABS[i]).setSelected(i == tab);
+    }
+
+    void openDetail(int id) {
+        detail.id = id;
+        detail.show();
+        findViewById(R.id.pageDetail).scrollTo(0, 0);
+        showPage(TABS.length);
+    }
+
+    void closeDetail() {
+        if (findViewById(R.id.pageDetail).getVisibility() == View.VISIBLE) showPage(tab);
+    }
+
+    @SuppressWarnings({"deprecation", "GestureBackNavigation"}) // The app targets API 35, where this is still delivered.
+    @Override public void onBackPressed() {
+        if (findViewById(R.id.pageDetail).getVisibility() == View.VISIBLE) closeDetail();
+        else super.onBackPressed();
+    }
+
+    /** A left swipe: pause a running reminder or delete it, after asking. */
+    void swipedAway(int id) {
+        Reminder r = store.get(id);
+        if (r == null) return;
+        if (!r.enabled) { confirmDelete(id); return; }
+        new AlertDialog.Builder(this).setTitle(r.title()).setMessage(R.string.swipe_help)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.delete, (d, w) -> confirmDelete(id))
+                .setPositiveButton(R.string.pause, (d, w) -> {
+                    Reminder latest = store.get(id);
+                    if (latest != null) stop(latest);
+                }).show();
+    }
+
+    void confirmDelete(int id) {
+        new AlertDialog.Builder(this).setTitle(R.string.delete).setMessage(R.string.delete_reminder_help)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
+                    ReminderScheduler.cancel(this, id);
+                    store.delete(id);
+                    ReminderWidget.refresh(this);
+                    closeDetail();
+                    refresh();
+                }).show();
+    }
+
+    /** Continues what the bottom sheet started, in the full editor. */
+    void editDraft(Reminder draft) {
+        startActivityForResult(new Intent(this, EditActivity.class)
+                .putExtra(EditActivity.EXTRA_DRAFT, draft.toJson().toString()), EDIT);
+    }
+
+    String channel(Reminder r) {
+        if (!r.bySms) return getString(R.string.email_channel);
+        return getString(r.email.isEmpty() ? R.string.sms : R.string.sms_and_email);
     }
 
     void openSchedule(LocalDate day) {
@@ -191,17 +263,18 @@ public final class MainActivity extends Activity {
                 .putExtra(EditActivity.EXTRA_COPY_OF, source.id), EDIT);
     }
 
-    void addEmailReminder() {
-        if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
-        else startActivityForResult(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_EMAIL_ONLY, true), EDIT);
-    }
+    void addEmailReminder() { openSheet(true); }
 
     void setUpMail() { SenderSettings.mail(this, this::refresh); }
 
-    void addReminder() {
-        if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
-        else edit(0);
+    void addReminder() { openSheet(false); }
+
+    private void openSheet(boolean emailOnly) {
+        if (store.all().size() >= Reminder.MAX_REMINDERS) { Ui.toast(this, R.string.reminder_limit); return; }
+        sheet = new QuickSheet(this, emailOnly);
+        sheet.show();
     }
+
     void edit(int id) { startActivityForResult(new Intent(this, EditActivity.class).putExtra(ReminderScheduler.EXTRA_ID, id), EDIT); }
 
     private void openExactAlarmSettings() {
@@ -270,6 +343,7 @@ public final class MainActivity extends Activity {
         home.show();
         schedule.show();
         activity.show();
+        if (findViewById(R.id.pageDetail).getVisibility() == View.VISIBLE) detail.show();
 
         check(R.id.checkSms, R.string.check_sms, ReminderScheduler.canSend(this));
         check(R.id.checkAlarm, R.string.check_alarm, ReminderScheduler.hasExactAlarmAccess(this));
@@ -445,6 +519,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (resultCode != RESULT_OK || data == null) return;
+        if (requestCode == PICK_CONTACT) { pickedContact(data.getData()); return; }
         if (requestCode == EDIT) {
             Reminder saved = store.get(data.getIntExtra(ReminderScheduler.EXTRA_ID, 0));
             if (saved != null) start(saved);
@@ -455,6 +530,15 @@ public final class MainActivity extends Activity {
         else if (requestCode == EXPORT) exportHistory(data.getData());
         else if (requestCode == OPEN_BACKUP) readBackup(data.getData());
         else if (requestCode == IMPORT_SUBS) importSubscriptions(data.getData());
+    }
+
+    private void pickedContact(Uri contact) {
+        if (contact == null || sheet == null) return;
+        String[] columns = {android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME};
+        try (android.database.Cursor cursor = getContentResolver().query(contact, columns, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) sheet.contact(PhoneNumbers.clean(cursor.getString(0)), cursor.getString(1));
+        }
     }
 
     private void saveBackup(Uri file) {

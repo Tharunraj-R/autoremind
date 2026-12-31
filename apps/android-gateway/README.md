@@ -1,11 +1,13 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.2.1` and version code `50201`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.3.0` and version code `50300`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
-- **Home:** next send with countdown, Pause, the coming week, the send after that and whether SMS and the scheduler are ready. The centre **+** adds a reminder. Further down: last seven days, quick actions, the exact next message, upcoming renewals and SMS used this month.
-- **Schedule:** a week of planned sends grouped by day, with search and an All/Running/Stopped filter. Each row's ⋮ menu has Start or Stop, Skip next, Mark as done, Edit and Duplicate (message and plan only; the number and consent are entered fresh). Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
+- **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress and up to three upcoming sends. Further down: System Health, last seven days, quick actions, the exact next message, upcoming renewals and SMS used this month.
+- **Schedule:** pick a day in the week strip or the month label to see that day's sends on a timeline, with search and an All/Running/Stopped filter. Tap a row for details, swipe right to edit, or swipe left to pause or delete. Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
+- **Reminder Detail:** the Scheduled, Sent and Delivered steps, the message, Start or Pause, and Edit. Its ⋮ menu has Skip next, Mark as done, Duplicate (message and plan only; the number and consent are entered fresh) and Delete.
+- **New reminder:** the centre **+** opens a sheet for an SMS or email reminder with a consent box. Saving does not start it. **More options** opens the full editor.
 - **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report. Filter by status, see the eight-week success rate and export the stored history as CSV.
 - **Settings:** readiness checklist, English or Tamil (Android 13+), backup and restore, and updates. A backup file is not encrypted; restored reminders come back stopped and need consent again.
 - **Editor:** channel (SMS, email or both), name, number or email address and consent, message, time, repeat (daily, weekdays, weekends or chosen days) and safety mode. **Dry run** follows the schedule and records it in Activity but sends no SMS or email. Extra messages, end date, send limit, SIM and test SMS are under **More options**. The WhatsApp option is shown as unavailable.
@@ -22,7 +24,7 @@ Future plans are in [docs/ROADMAP.md](../../docs/ROADMAP.md).
 
 ## Releases and in-app update
 
-**Setup → Check for updates** reads the latest release of the public repository `Tharunraj-R/autoremind-releases`, which holds APKs only. Android asks for confirmation before installing and accepts only an APK signed with the same key as the installed app. Internet is used only for this check and download.
+**Setup → Check for updates** reads the latest release of the public repository `Tharunraj-R/autoremind-releases`, which holds APKs only. Android asks for confirmation before installing and accepts only an APK signed with the same key as the installed app. This check and download use the internet, as email sending does.
 
 To publish, raise `versionCode` and `versionName` in `app/build.gradle`, then run from the repository root:
 
