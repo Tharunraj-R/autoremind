@@ -26,8 +26,8 @@ public final class ReminderScheduler {
     }
 
     public static ZonedDateTime next(ReminderStore store, Reminder r) {
-        return Scheduling.nextUnreserved(Instant.now(), r.hour, r.minute, Scheduling.INDIA, r.days,
-                r.endDate, r.skipDate, store.reservedDate(r.phone));
+        return Scheduling.nextOpen(Instant.now(), r.hour, r.minute, Scheduling.INDIA, r.days,
+                r.endDate, r.skipDate, store.reservedDate(r.phone), store.quietDays());
     }
 
     /**
@@ -36,6 +36,13 @@ public final class ReminderScheduler {
      */
     public static void sync(Context context, ReminderStore store, Reminder r, boolean force) {
         if (!r.enabled || !r.consent || store.paused()) { cancel(context, r.id); return; }
+        if (r.sendLimitReached()) {
+            r.enabled = false;
+            store.save(r);
+            cancel(context, r.id);
+            store.addResult(r.title(), "Completed: send limit reached; automation stopped");
+            return;
+        }
         ZonedDateTime due = next(store, r);
         if (due == null) {
             r.enabled = false;
@@ -45,6 +52,8 @@ public final class ReminderScheduler {
             return;
         }
         if (!force && !Scheduling.safeToRearm(r.armedAt, System.currentTimeMillis())) return;
+        // Re-arming after a reboot or force stop must not silently swallow today's send.
+        if (Scheduling.missedToday(r.armedAt, System.currentTimeMillis(), store.reservedDate(r.phone))) noteMissed(context, store, r);
         long time = due.toInstant().toEpochMilli();
         try {
             if (!hasExactAlarmAccess(context)) throw new SecurityException("Exact alarms are not allowed");
@@ -56,6 +65,15 @@ public final class ReminderScheduler {
             store.addResult(r.title(), "Failed: could not schedule the next reminder");
             Notifications.failure(context, r, context.getString(R.string.schedule_failed));
         }
+    }
+
+    static void noteMissed(Context context, ReminderStore store, Reminder r) {
+        java.time.LocalDate today = java.time.LocalDate.now(Scheduling.INDIA);
+        if (today.equals(r.missedDate) || today.equals(store.reservedDate(r.phone))) return;
+        r.missedDate = today;
+        store.save(r);
+        store.addResult(r.title(), "Missed: the phone could not send on time");
+        Notifications.failure(context, r, context.getString(R.string.missed_notice));
     }
 
     public static void syncAll(Context context, boolean force) {

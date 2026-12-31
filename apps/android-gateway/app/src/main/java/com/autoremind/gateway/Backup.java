@@ -18,6 +18,7 @@ public final class Backup {
     private static final String FORMAT = "autoremind-backup";
     public final List<Reminder> reminders = new ArrayList<>();
     public final List<Subscription> subscriptions = new ArrayList<>();
+    public final List<LocalDate> quietDays = new ArrayList<>();
     /** Reservation key to date. */
     public final Map<String, LocalDate> reservations = new LinkedHashMap<>();
 
@@ -28,7 +29,9 @@ public final class Backup {
             for (Subscription item : subscriptions) s.put(item.toJson());
             JSONObject days = new JSONObject();
             for (Map.Entry<String, LocalDate> e : reservations.entrySet()) days.put(e.getKey(), e.getValue().toString());
-            return new JSONObject().put("format", FORMAT).put("version", 1)
+            JSONArray quiet = new JSONArray();
+            for (LocalDate day : quietDays) quiet.put(day.toString());
+            return new JSONObject().put("format", FORMAT).put("version", 1).put("quiet", quiet)
                     .put("reminders", r).put("subscriptions", s).put("reservations", days).toString(2);
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
@@ -51,10 +54,13 @@ public final class Backup {
                 item.enabled = false;
                 item.consent = false;
                 item.armedAt = 0;
+                item.missedDate = null;
                 item.sim = -1; // SIM ids differ between phones.
                 backup.reminders.add(item);
             }
             for (int i = 0; i < s.length(); i++) backup.subscriptions.add(Subscription.fromJson(s.getJSONObject(i)));
+            JSONArray quiet = root.optJSONArray("quiet");
+            if (quiet != null) for (int i = 0; i < quiet.length(); i++) backup.quietDays.add(LocalDate.parse(quiet.getString(i)));
             JSONObject days = root.getJSONObject("reservations");
             for (java.util.Iterator<String> keys = days.keys(); keys.hasNext(); ) {
                 String key = keys.next();

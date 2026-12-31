@@ -274,4 +274,69 @@ public class CoreLogicTest {
         s.cycleMonths = 1; s.amount = "free";
         assertEquals(0, s.monthlyCost().signum());
     }
+    @Test public void messagesRotateAndSkipBlankLines() {
+        Reminder r = new Reminder();
+        r.message = "one"; r.variants = "two\n\n  three ";
+        assertEquals("one", r.messageFor(0));
+        assertEquals("two", r.messageFor(1));
+        assertEquals("three", r.messageFor(2));
+        assertEquals("one", r.messageFor(3));
+    }
+    @Test public void sendLimitStopsAtTheChosenCount() {
+        Reminder r = new Reminder();
+        r.sentCount = 50;
+        assertFalse(r.sendLimitReached());
+        r.maxSends = 3; r.sentCount = 2;
+        assertFalse(r.sendLimitReached());
+        r.sentCount = 3;
+        assertTrue(r.sendLimitReached());
+        assertEquals(3, Reminder.fromJson(r.toJson()).sentCount);
+    }
+    @Test public void quietDaysArePassedOver() {
+        java.util.Set<LocalDate> quiet = new java.util.HashSet<>();
+        quiet.add(LocalDate.of(2027, 1, 2));
+        quiet.add(LocalDate.of(2027, 1, 3));
+        ZonedDateTime next = Scheduling.nextOpen(Instant.parse("2027-01-01T04:00:00Z"), 9, 0, Scheduling.INDIA,
+                Scheduling.ALL_DAYS, null, null, null, quiet);
+        assertEquals(LocalDate.of(2027, 1, 4), next.toLocalDate());
+    }
+    @Test public void lateAndMissedSendsAreDetected() {
+        long nine = Instant.parse("2027-01-01T03:30:00Z").toEpochMilli(), hour = 3_600_000L;
+        LocalDate today = LocalDate.of(2027, 1, 1);
+        assertFalse(Scheduling.tooLate(nine, nine + hour / 2));
+        assertTrue(Scheduling.tooLate(nine, nine + 2 * hour));
+        assertTrue(Scheduling.missedToday(nine, nine + 2 * hour, null));
+        assertFalse(Scheduling.missedToday(nine, nine + 2 * hour, today));
+        assertFalse(Scheduling.missedToday(nine, nine + 60_000, null));
+        assertFalse(Scheduling.missedToday(nine, nine + 26 * hour, null));
+    }
+    private static String converse(String replies, String to) throws java.io.IOException {
+        java.io.StringWriter sent = new java.io.StringWriter();
+        SmtpClient.converse(new java.io.BufferedReader(new java.io.StringReader(replies)), sent,
+                "me@example.com", "secret-pass", to, "Reminder", "Hello");
+        return sent.toString();
+    }
+    private static final String OK = "220 hi\n250-server\n250 ok\n334 u\n334 p\n235 in\n250 ok\n250 ok\n354 go\n250 queued\n221 bye\n";
+    @Test public void emailFollowsTheSmtpConversation() throws java.io.IOException {
+        String sent = converse(OK, "friend@example.com");
+        assertTrue(sent.startsWith("EHLO autoremind\r\nAUTH LOGIN\r\n"));
+        assertTrue(sent.contains("RCPT TO:<friend@example.com>\r\n"));
+        assertTrue(sent.contains("SGVsbG8=\r\n.\r\n"));
+        assertFalse(sent.contains("secret-pass"));
+    }
+    @Test public void emailErrorsAreReportedWithoutSecrets() {
+        java.io.IOException refused = assertThrows(java.io.IOException.class,
+                () -> converse("220 hi\n250 ok\n334 u\n334 p\n535 bad credentials secret-pass\n", "friend@example.com"));
+        assertEquals("Mail server replied 535", refused.getMessage());
+    }
+    @Test public void emailAddressesCannotSmuggleCommands() {
+        assertFalse(SmtpClient.isAddress("a@b.com\r\nRCPT TO:<x@y.com>"));
+        assertFalse(SmtpClient.isAddress("no-at-sign"));
+        assertThrows(java.io.IOException.class, () -> converse(OK, "a@b.com>\r\nDATA"));
+    }
+    @Test public void ownerNameIsAddedOnlyWhenGiven() {
+        assertEquals("Pay up - Ravi", ReminderStore.signed("Pay up", "Ravi"));
+        assertEquals("Pay up", ReminderStore.signed("Pay up", ""));
+        assertEquals(ActivityLog.Status.SENT, ActivityLog.statusOf("Email sent"));
+    }
 }

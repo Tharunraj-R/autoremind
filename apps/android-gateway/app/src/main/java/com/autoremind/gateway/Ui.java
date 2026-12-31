@@ -17,9 +17,12 @@ final class Ui {
     static int contentProblem(Reminder r) {
         java.time.LocalDate today = java.time.LocalDate.now(Scheduling.INDIA);
         if (!Validation.isPhoneValid(r.phone)) return R.string.need_phone;
-        if (!Validation.isMessageValid(MessageTemplate.render(r.message, today, r.endDate))) return R.string.need_message;
-        if (MessageTemplate.needsEndDate(r.message) && r.endDate == null) return R.string.need_end_date;
+        for (String message : r.messages()) {
+            if (!Validation.isMessageValid(MessageTemplate.render(message, today, r.endDate))) return R.string.need_message;
+            if (MessageTemplate.needsEndDate(message) && r.endDate == null) return R.string.need_end_date;
+        }
         if (r.days == 0) return R.string.need_day;
+        if (!r.email.isEmpty() && !SmtpClient.isAddress(r.email)) return R.string.need_email;
         if (!r.consent) return R.string.need_consent;
         return 0;
     }

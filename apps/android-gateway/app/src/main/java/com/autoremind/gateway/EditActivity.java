@@ -40,7 +40,9 @@ public final class EditActivity extends Activity {
     private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
     private ReminderStore store;
     private Reminder draft;
-    private EditText name, phone, message;
+    private EditText name, phone, message, variants, maxSends, email;
+    private String consentEmail = "";
+    private String savedPhone = "";
     private CheckBox consent;
     private Spinner sims;
     private String consentPhone = "";
@@ -64,6 +66,13 @@ public final class EditActivity extends Activity {
         }
         locked = saved != null && saved.enabled;
         name = findViewById(R.id.nameInput); phone = findViewById(R.id.recipientInput); message = findViewById(R.id.messageInput);
+        variants = findViewById(R.id.variantsInput); maxSends = findViewById(R.id.maxSendsInput);
+        variants.setText(draft.variants);
+        maxSends.setText(draft.maxSends > 0 ? String.valueOf(draft.maxSends) : "");
+        savedPhone = saved == null ? "" : saved.phone;
+        email = findViewById(R.id.emailInput);
+        email.setText(draft.email);
+        consentEmail = draft.email;
         consent = findViewById(R.id.consentCheck); sims = findViewById(R.id.simSpinner);
         name.setText(draft.name); phone.setText(draft.phone); message.setText(draft.message); consent.setChecked(draft.consent);
         consentPhone = draft.phone;
@@ -106,11 +115,17 @@ public final class EditActivity extends Activity {
                     finish();
                 }).show());
         consent.setOnCheckedChangeListener((button, checked) -> {
-            if (checked) consentPhone = phone.getText().toString().trim();
+            if (checked) {
+                consentPhone = phone.getText().toString().trim();
+                consentEmail = email.getText().toString().trim();
+            }
         });
         // Consent belongs to one recipient, so editing the number withdraws it.
         phone.addTextChangedListener(afterChange(() -> {
             if (!phone.getText().toString().trim().equals(consentPhone)) consent.setChecked(false);
+        }));
+        email.addTextChangedListener(afterChange(() -> {
+            if (!email.getText().toString().trim().equals(consentEmail)) consent.setChecked(false);
         }));
         message.addTextChangedListener(afterChange(this::refresh));
         updateSims();
@@ -136,6 +151,10 @@ public final class EditActivity extends Activity {
         draft.phone = phone.getText().toString().trim();
         draft.message = message.getText().toString().trim();
         draft.consent = consent.isChecked();
+        draft.email = email.getText().toString().trim();
+        draft.variants = variants.getText().toString().trim();
+        String limit = maxSends.getText().toString();
+        draft.maxSends = limit.isEmpty() ? 0 : Integer.parseInt(limit);
         if (sims.getVisibility() == View.VISIBLE && sims.getSelectedItemPosition() >= 0 && sims.getSelectedItemPosition() < subscriptionIds.size())
             draft.sim = subscriptionIds.get(sims.getSelectedItemPosition());
     }
@@ -145,6 +164,9 @@ public final class EditActivity extends Activity {
         read();
         if (!Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
         if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
+        if (!draft.email.isEmpty() && !SmtpClient.isAddress(draft.email)) { Ui.toast(this, R.string.need_email); return; }
+        // A new person starts a new count.
+        if (!draft.phone.equals(savedPhone)) draft.sentCount = 0;
         if (!store.save(draft)) { Ui.toast(this, R.string.settings_save_failed); return; }
         if (thenStart) setResult(RESULT_OK, new Intent().putExtra(ReminderScheduler.EXTRA_ID, draft.id));
         finish();
@@ -162,7 +184,7 @@ public final class EditActivity extends Activity {
         findViewById(R.id.saveButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.saveStartButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
-        for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.presetButton,
+        for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.emailInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.variantsInput, R.id.maxSendsInput, R.id.presetButton,
                 R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
         for (int id : DAY_IDS) lock(id);
     }
@@ -208,9 +230,9 @@ public final class EditActivity extends Activity {
     private void email() {
         read();
         if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
-        Intent mail = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+        Intent mail = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:" + android.net.Uri.encode(draft.email)))
                 .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
-                .putExtra(Intent.EXTRA_TEXT, MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate));
+                .putExtra(Intent.EXTRA_TEXT, store.sign(MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate)));
         try {
             startActivity(mail);
         } catch (ActivityNotFoundException none) {
@@ -236,10 +258,11 @@ public final class EditActivity extends Activity {
     private void sendTest() {
         if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
         String label = draft.title() + " (test)";
-        String text = MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate);
+        String text = store.sign(MessageTemplate.render(draft.messageFor(draft.sentCount), LocalDate.now(Scheduling.INDIA), draft.endDate));
+        int sim = draft.sim >= 0 ? draft.sim : store.defaultSim();
         if (!SmsBudget.allows(store.smsLimit(), store.smsUsedThisMonth(), SmsBudget.parts(text))) { Ui.toast(this, R.string.limit_reached); return; }
         store.addSmsUsed(SmsBudget.parts(text));
-        SmsAttempt.send(new AndroidSmsTransport(this, label), true, draft.consent, draft.phone, text, draft.sim < 0 ? null : draft.sim,
+        SmsAttempt.send(new AndroidSmsTransport(this, label), true, draft.consent, draft.phone, text, sim < 0 ? null : sim,
                 new SmsTransport.Callback() {
                     @Override public void onSubmitted() { store.addResult(label, "Test SMS handed to Android API"); Ui.toast(EditActivity.this, R.string.api_accepted); }
                     @Override public void onFailure(String reason) { store.addResult(label, "Test SMS failed: " + reason); Ui.toast(EditActivity.this, R.string.test_failed); }

@@ -65,10 +65,21 @@ public final class MainActivity extends Activity {
         showPage(state == null ? 0 : state.getInt("page"));
         Ui.click(this, R.id.addReminderButton, this::addReminder);
         Ui.click(this, R.id.addReminderButton2, this::addReminder);
-        Ui.click(this, R.id.settingsIcon, () -> showPage(3));
         Ui.click(this, R.id.viewSchedule, () -> showPage(1));
         Ui.click(this, R.id.attention, () -> showPage(3));
         Ui.click(this, R.id.limitButton, this::editSmsLimit);
+        Ui.click(this, R.id.quietButton, this::editQuietDays);
+        Ui.click(this, R.id.ownerButton, () -> SenderSettings.owner(this, store, this::refresh));
+        Ui.click(this, R.id.simDefaultButton, () -> SenderSettings.sim(this, store, this::refresh));
+        Ui.click(this, R.id.mailButton, () -> SenderSettings.mail(this, this::refresh));
+        Ui.click(this, R.id.mailTestButton, () -> SenderSettings.testMail(this));
+        android.widget.Switch sign = findViewById(R.id.signSwitch);
+        sign.setChecked(store.signMessages());
+        sign.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && store.ownerName().isEmpty()) { button.setChecked(false); Ui.toast(this, R.string.need_owner); return; }
+            store.setSignMessages(checked);
+            refresh();
+        });
         android.widget.Switch lock = findViewById(R.id.lockSwitch);
         lock.setChecked(store.lockEnabled());
         lock.setOnCheckedChangeListener((button, checked) -> {
@@ -183,6 +194,7 @@ public final class MainActivity extends Activity {
     private void start(Reminder r) {
         int problem = Ui.contentProblem(r);
         if (problem != 0) { Ui.toast(this, problem); edit(r.id); return; }
+        if (!r.email.isEmpty() && !new MailAccount(this).configured()) { Ui.toast(this, R.string.need_mail_account); showPage(3); return; }
         if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
         if (!ReminderScheduler.hasExactAlarmAccess(this)) {
             new AlertDialog.Builder(this).setTitle(R.string.allow_exact_alarms).setMessage(R.string.exact_alarm_help)
@@ -192,6 +204,10 @@ public final class MainActivity extends Activity {
         }
         r.skipDate = null;
         r.done = false;
+        r.missedDate = null;
+        // Starting again after the limit is a fresh run.
+        if (r.sendLimitReached()) r.sentCount = 0;
+        r.armedAt = 0;
         if (ReminderScheduler.next(store, r) == null) { Ui.toast(this, R.string.no_send_day); return; }
         if (LocalDate.now(Scheduling.INDIA).equals(store.reservedDate(r.phone))) Ui.toast(this, R.string.today_already_used);
         r.enabled = true;
@@ -277,6 +293,15 @@ public final class MainActivity extends Activity {
         ((TextView) findViewById(R.id.limitText)).setText(store.smsLimit() > 0
                 ? getString(R.string.limit_used, store.smsUsedThisMonth(), store.smsLimit())
                 : getString(R.string.limit_none, store.smsUsedThisMonth()));
+        MailAccount account = new MailAccount(this);
+        ((Button) findViewById(R.id.ownerButton)).setText(getString(R.string.owner_value,
+                store.ownerName().isEmpty() ? getString(R.string.not_set) : store.ownerName()));
+        ((Button) findViewById(R.id.simDefaultButton)).setText(getString(R.string.sim_value,
+                store.defaultSim() < 0 ? getString(R.string.phone_default_sim) : store.defaultSimLabel()));
+        ((Button) findViewById(R.id.mailButton)).setText(getString(R.string.mail_value,
+                account.configured() ? account.address() : getString(R.string.not_set)));
+        findViewById(R.id.mailTestButton).setVisibility(account.configured() ? View.VISIBLE : View.GONE);
+        ((Button) findViewById(R.id.quietButton)).setText(getString(R.string.quiet_count, store.quietDays().size()));
     }
 
     private View card(Reminder r, boolean active, ZonedDateTime due, LocalDate today, LinearLayout parent) {
@@ -290,7 +315,7 @@ public final class MainActivity extends Activity {
         ((TextView) card.findViewById(R.id.itemNext)).setText(due == null
                 ? getString(R.string.no_schedule) : getString(R.string.next_reminder, due.format(Ui.when())));
         ((TextView) card.findViewById(R.id.itemMessage)).setText(
-                MessageTemplate.render(r.message, due == null ? today : due.toLocalDate(), r.endDate));
+                store.sign(MessageTemplate.render(r.messageFor(r.sentCount), due == null ? today : due.toLocalDate(), r.endDate)));
         ((TextView) card.findViewById(R.id.itemRecipient)).setText(getString(R.string.preview_to, r.maskedPhone()));
 
         Button toggle = card.findViewById(R.id.itemToggle);
@@ -306,7 +331,52 @@ public final class MainActivity extends Activity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.mark_done, (d, w) -> { ActionReceiver.markDone(this, r.id); refresh(); }).show());
         card.findViewById(R.id.itemEdit).setOnClickListener(v -> edit(r.id));
+        Button late = card.findViewById(R.id.itemSendMissed);
+        boolean missed = active && !store.paused() && today.equals(r.missedDate) && !today.equals(store.reservedDate(r.phone));
+        late.setVisibility(missed ? View.VISIBLE : View.GONE);
+        late.setOnClickListener(v -> confirmMissed(r.id));
         return card;
+    }
+
+    private void confirmMissed(int id) {
+        new AlertDialog.Builder(this).setTitle(R.string.send_missed).setMessage(R.string.send_missed_help)
+                .setNegativeButton(R.string.dont_send, (d, w) -> {
+                    Reminder r = store.get(id);
+                    if (r != null) { r.missedDate = null; store.save(r); }
+                    refresh();
+                })
+                .setPositiveButton(R.string.send_sms, (d, w) -> {
+                    Reminder r = store.get(id);
+                    // Read again: it may have been stopped while the dialog was open.
+                    if (r != null && r.enabled && r.consent && !store.paused()) {
+                        Sender.attempt(this, store, r, LocalDate.now(Scheduling.INDIA), this::refresh);
+                        r = store.get(id);
+                        r.missedDate = null;
+                        store.save(r);
+                        ReminderScheduler.sync(this, store, r, true);
+                    }
+                    refresh();
+                }).show();
+    }
+
+    private void editQuietDays() {
+        java.util.TreeSet<LocalDate> days = store.quietDays();
+        List<LocalDate> list = new ArrayList<>(days);
+        String[] labels = new String[list.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = "✕  " + list.get(i).format(Ui.date());
+        new AlertDialog.Builder(this).setTitle(R.string.quiet_days)
+                .setItems(labels, (d, which) -> { days.remove(list.get(which)); saveQuietDays(days); })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.add_date, (d, w) -> {
+                    LocalDate now = LocalDate.now(Scheduling.INDIA);
+                    new DatePickerDialog(this, (view, y, m, day) -> { days.add(LocalDate.of(y, m + 1, day)); saveQuietDays(days); },
+                            now.getYear(), now.getMonthValue() - 1, now.getDayOfMonth()).show();
+                }).show();
+    }
+    private void saveQuietDays(java.util.Set<LocalDate> days) {
+        store.setQuietDays(days);
+        ReminderScheduler.syncAll(this, true);
+        refresh();
     }
 
     /** Up to three reminders: running ones in send order, then stopped ones. */
@@ -585,6 +655,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] perms, int[] results) {
         super.onRequestPermissionsResult(requestCode, perms, results);
+        if (requestCode == SenderSettings.PHONE_PERMISSION) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) SenderSettings.sim(this, store, this::refresh);
+            else Ui.toast(this, R.string.sim_permission_needed);
+        }
         if (requestCode == SMS_PERMISSION && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) Ui.toast(this, R.string.permission_granted_start);
         refresh();
     }

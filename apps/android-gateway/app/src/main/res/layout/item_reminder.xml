@@ -6,6 +6,7 @@
 <TextView android:id="@+id/itemNext" style="@style/Body"/>
 <TextView android:id="@+id/itemMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_bubble" android:padding="12dp" android:textColor="@color/text_primary"/>
 <TextView android:id="@+id/itemRecipient" style="@style/Body"/>
+<Button android:id="@+id/itemSendMissed" style="@style/Primary" android:text="@string/send_missed" android:visibility="gone"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
 <Button android:id="@+id/itemToggle" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:minWidth="0dp" android:padding="4dp" android:textSize="13sp" android:text="@string/start"/><Button android:id="@+id/itemSkip" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:minWidth="0dp" android:padding="4dp" android:textSize="13sp" android:text="@string/skip_next"/>
 </LinearLayout>

@@ -16,6 +16,28 @@ public final class Reminder {
     public LocalDate endDate, skipDate;
     public boolean consent, enabled, done;
     public long armedAt;
+    /** Extra messages, one per line, used in turn after the main one. */
+    public String variants = "";
+    /** Optional address that is emailed at the same time as the SMS. */
+    public String email = "";
+    /** Stop after this many sends; zero means no limit. */
+    public int maxSends, sentCount;
+    /** The day a send was missed and is waiting for the user's decision. */
+    public LocalDate missedDate;
+
+    public java.util.List<String> messages() {
+        java.util.List<String> all = new java.util.ArrayList<>();
+        all.add(message);
+        for (String line : variants.split("\\n")) if (!line.trim().isEmpty()) all.add(line.trim());
+        return all;
+    }
+
+    public String messageFor(int count) {
+        java.util.List<String> all = messages();
+        return all.get(Math.floorMod(count, all.size()));
+    }
+
+    public boolean sendLimitReached() { return maxSends > 0 && sentCount >= maxSends; }
 
     /** Last four digits only, for lists and notifications. */
     public String maskedPhone() {
@@ -30,7 +52,8 @@ public final class Reminder {
             return new JSONObject().put("id", id).put("name", name).put("phone", phone).put("message", message)
                     .put("hour", hour).put("minute", minute).put("days", days).put("sim", sim)
                     .put("endDate", text(endDate)).put("skipDate", text(skipDate))
-                    .put("consent", consent).put("enabled", enabled).put("done", done).put("armedAt", armedAt);
+                    .put("consent", consent).put("enabled", enabled).put("done", done).put("armedAt", armedAt)
+                    .put("email", email).put("variants", variants).put("maxSends", maxSends).put("sentCount", sentCount).put("missedDate", text(missedDate));
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -45,6 +68,8 @@ public final class Reminder {
         r.endDate = date(json.optString("endDate")); r.skipDate = date(json.optString("skipDate"));
         r.consent = json.optBoolean("consent"); r.enabled = json.optBoolean("enabled"); r.done = json.optBoolean("done");
         r.armedAt = json.optLong("armedAt");
+        r.email = json.optString("email"); r.variants = json.optString("variants"); r.maxSends = json.optInt("maxSends"); r.sentCount = json.optInt("sentCount");
+        r.missedDate = date(json.optString("missedDate"));
         return r;
     }
 

@@ -24,6 +24,14 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 - Green dashboard design with Schedule and Activity screens.
 - App lock, monthly SMS limit, subscription spend summary, Activity details and email hand-off.
 
+## Added in 4.2
+
+- Missed-send prompt, quiet days, rotating messages, send limit per reminder and a green app icon.
+
+## Added in 4.3
+
+- Owner name and signature, sending SIM choice, sender mail account and automatic email alongside SMS.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

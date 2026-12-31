@@ -56,7 +56,7 @@ public final class ActivityLog {
     static Status statusOf(String state) {
         if (state.startsWith("Carrier submission failed") || state.startsWith("Failed:") || state.startsWith("Test SMS failed")) return Status.FAILED;
         if (state.equals("Delivery report: delivered")) return Status.DELIVERED;
-        if (state.startsWith("Carrier accepted") || state.startsWith("Delivery pending")) return Status.SENT;
+        if (state.equals("Email sent") || state.startsWith("Carrier accepted") || state.startsWith("Delivery pending")) return Status.SENT;
         if (state.startsWith("Handed to Android") || state.startsWith("Test SMS handed")) return Status.PENDING;
         return Status.INFO;
     }

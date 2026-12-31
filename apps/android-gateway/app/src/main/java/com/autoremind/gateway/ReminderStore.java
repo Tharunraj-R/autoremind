@@ -143,6 +143,41 @@ public final class ReminderStore {
         prefs.edit().putString("subscriptions", json.toString()).commit();
     }
 
+    public String ownerName() { return prefs.getString("owner_name", ""); }
+    public void setOwnerName(String name) { prefs.edit().putString("owner_name", name).commit(); }
+    public boolean signMessages() { return prefs.getBoolean("sign_messages", false); }
+    public void setSignMessages(boolean value) { prefs.edit().putBoolean("sign_messages", value).commit(); }
+    /** The text as it will be sent, with the owner's name added when that is switched on. */
+    public String sign(String text) { return signed(text, signMessages() ? ownerName() : ""); }
+    static String signed(String text, String owner) { return owner.isEmpty() ? text : text + " - " + owner; }
+
+    public int defaultSim() { return prefs.getInt("default_sim", -1); }
+    public String defaultSimLabel() { return prefs.getString("default_sim_label", ""); }
+    public void setDefaultSim(int id, String label) {
+        prefs.edit().putInt("default_sim", id).putString("default_sim_label", id < 0 ? "" : label).commit();
+    }
+
+    /** One automatic email per address per day, however many reminders use it. */
+    boolean reserveEmailToday(String address) {
+        String key = "reserved_mail_" + address.toLowerCase(Locale.ROOT);
+        return new DailyReservation(new DailyReservation.Store() {
+            @Override public String read() { return prefs.getString(key, ""); }
+            @Override public boolean write(String date) { return prefs.edit().putString(key, date).commit(); }
+        }).reserve(LocalDate.now(Scheduling.INDIA));
+    }
+
+    public java.util.TreeSet<LocalDate> quietDays() {
+        java.util.TreeSet<LocalDate> days = new java.util.TreeSet<>();
+        for (String text : prefs.getString("quiet_days", "").split(",")) if (!text.isEmpty()) days.add(LocalDate.parse(text));
+        return days;
+    }
+    /** Past dates are dropped as the list is saved. */
+    public void setQuietDays(java.util.Set<LocalDate> days) {
+        LocalDate today = LocalDate.now(Scheduling.INDIA);
+        StringBuilder text = new StringBuilder();
+        for (LocalDate day : days) if (!day.isBefore(today)) text.append(text.length() == 0 ? "" : ",").append(day);
+        prefs.edit().putString("quiet_days", text.toString()).commit();
+    }
     public boolean lockEnabled() { return prefs.getBoolean("app_lock", false); }
     public void setLockEnabled(boolean value) { prefs.edit().putBoolean("app_lock", value).commit(); }
     public int smsLimit() { return prefs.getInt("sms_limit", 0); }
@@ -155,6 +190,7 @@ public final class ReminderStore {
         Backup backup = new Backup();
         backup.reminders.addAll(all());
         backup.subscriptions.addAll(subscriptions());
+        backup.quietDays.addAll(quietDays());
         for (java.util.Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
             if (e.getKey().startsWith("reserved_") && !e.getKey().equals("reserved_date") && e.getValue() instanceof String)
                 backup.reservations.put(e.getKey(), LocalDate.parse((String) e.getValue()));
@@ -171,6 +207,9 @@ public final class ReminderStore {
         }
         editor.commit();
         writeSubscriptions(backup.subscriptions);
+        java.util.TreeSet<LocalDate> quiet = quietDays();
+        quiet.addAll(backup.quietDays);
+        setQuietDays(quiet);
         return write(backup.reminders);
     }
 

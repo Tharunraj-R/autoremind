@@ -22,6 +22,28 @@ public final class Scheduling {
         return !day.equals(skipDate);
     }
 
+    private static final long LATE_LIMIT_MILLIS = 60 * 60_000L;
+
+    /** True when an alarm arrives so long after its time that sending would surprise the user. */
+    public static boolean tooLate(long armedAt, long now) { return armedAt > 0 && now - armedAt > LATE_LIMIT_MILLIS; }
+
+    /** True when today's armed send has clearly passed without an attempt. */
+    public static boolean missedToday(long armedAt, long now, LocalDate reservedDate) {
+        if (armedAt <= 0 || now - armedAt <= DELIVERY_GRACE_MILLIS) return false;
+        LocalDate today = Instant.ofEpochMilli(now).atZone(INDIA).toLocalDate();
+        return Instant.ofEpochMilli(armedAt).atZone(INDIA).toLocalDate().equals(today) && !today.equals(reservedDate);
+    }
+
+    /** nextUnreserved, also passing over the user's quiet days. */
+    public static ZonedDateTime nextOpen(Instant now, int hour, int minute, ZoneId zone, int daysMask, LocalDate endDate,
+                                         LocalDate skipDate, LocalDate reservedDate, java.util.Set<LocalDate> quiet) {
+        ZonedDateTime next = nextUnreserved(now, hour, minute, zone, daysMask, endDate, skipDate, reservedDate);
+        while (next != null && quiet.contains(next.toLocalDate())) {
+            next = nextUnreserved(next.toInstant(), hour, minute, zone, daysMask, endDate, skipDate, reservedDate);
+        }
+        return next;
+    }
+
     private static final long DELIVERY_GRACE_MILLIS = 10 * 60_000L;
 
     /** False just after an alarm was due, so re-arming cannot replace a delayed one still on its way. */
