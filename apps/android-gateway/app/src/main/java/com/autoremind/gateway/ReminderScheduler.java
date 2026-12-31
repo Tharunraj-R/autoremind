@@ -5,7 +5,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
-import java.time.Instant;
+import java.time.ZonedDateTime;
 
 public final class ReminderScheduler {
     private ReminderScheduler() { }
@@ -17,7 +17,9 @@ public final class ReminderScheduler {
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return false;
         if (!hasExactAlarmAccess(context)) return false;
-        long time = Scheduling.nextOccurrence(Instant.now(), prefs.hour(), prefs.minute(), Scheduling.INDIA).toInstant().toEpochMilli();
+        ZonedDateTime due = prefs.nextOccurrence();
+        if (due == null) return false;
+        long time = due.toInstant().toEpochMilli();
         Intent intent = new Intent(context, ReminderReceiver.class);
         PendingIntent operation = PendingIntent.getBroadcast(context, 711, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         try {

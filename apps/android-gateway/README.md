@@ -1,6 +1,16 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `1.0.0`, and starts at version code `10000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `2.0.0` and version code `20000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+
+## Using the app
+
+- **Home:** countdown to the next send, message preview, readiness checklist (tap an item to fix it), Start, Stop and Skip next send.
+- **Setup:** recipient and consent, message and templates, time, repeat days, end date, SIM and test SMS. Fields are locked while automation is running.
+- **History:** handoff and failure totals and recent attempts.
+
+Write `{days}` in the message to insert the days left until the end date. Automation stops by itself after the last send day. Changing the recipient number clears the consent box.
+
+Future plans are in [docs/ROADMAP.md](../../docs/ROADMAP.md).
 
 ## Create and protect the permanent signing key
 
@@ -27,9 +37,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Gradle release checks failed.' }
     Set-Location ../..
     New-Item -ItemType Directory -Force release | Out-Null
-    Copy-Item apps/android-gateway/app/build/outputs/apk/release/app-release.apk release/AutoRemind-v1.0.0.apk -Force
-    apksigner verify --verbose --print-certs release/AutoRemind-v1.0.0.apk
-    Get-FileHash release/AutoRemind-v1.0.0.apk -Algorithm SHA256
+    Copy-Item apps/android-gateway/app/build/outputs/apk/release/app-release.apk release/AutoRemind-v2.0.0.apk -Force
+    apksigner verify --verbose --print-certs release/AutoRemind-v2.0.0.apk
+    Get-FileHash release/AutoRemind-v2.0.0.apk -Algorithm SHA256
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($storePtr)
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($keyPtr)

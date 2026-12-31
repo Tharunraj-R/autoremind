@@ -1,3 +1,14 @@
 <resources>
-    <color name="background">#080B12</color><color name="surface">#111827</color><color name="primary">#8B5CF6</color><color name="accent">#22D3EE</color><color name="success">#22C55E</color><color name="error">#EF4444</color><color name="text_primary">#F8FAFC</color><color name="text_muted">#94A3B8</color>
+    <color name="background">#070A14</color>
+    <color name="background_top">#141035</color>
+    <color name="surface">#10172A</color>
+    <color name="surface_high">#1A2340</color>
+    <color name="stroke">#26314F</color>
+    <color name="primary">#8B5CF6</color>
+    <color name="accent">#22D3EE</color>
+    <color name="success">#34D399</color>
+    <color name="warning">#FBBF24</color>
+    <color name="error">#F87171</color>
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_muted">#94A3B8</color>
 </resources>

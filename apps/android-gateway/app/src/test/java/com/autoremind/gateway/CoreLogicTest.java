@@ -116,4 +116,44 @@ public class CoreLogicTest {
         SmsAttempt.send(mock, true, true, "+12025550123", "Reminder", null, callback);
         assertEquals(1, calls[0]);
     }
+    private static ZonedDateTime plan(String now, int days, String end, String skip) {
+        return Scheduling.nextOccurrence(Instant.parse(now), 9, 0, Scheduling.INDIA, days,
+                end == null ? null : LocalDate.parse(end), skip == null ? null : LocalDate.parse(skip));
+    }
+    @Test public void repeatDaysMoveToTheNextSelectedWeekday() {
+        int mondayOnly = 1;
+        // 2027-01-01 is a Friday; 04:00Z is 09:30 IST.
+        assertEquals(LocalDate.of(2027, 1, 4), plan("2027-01-01T04:00:00Z", mondayOnly, null, null).toLocalDate());
+        assertNull(plan("2027-01-01T04:00:00Z", 0, null, null));
+    }
+    @Test public void endDateIsInclusiveThenStops() {
+        assertEquals(LocalDate.of(2027, 1, 2), plan("2027-01-01T04:00:00Z", Scheduling.ALL_DAYS, "2027-01-02", null).toLocalDate());
+        assertNull(plan("2027-01-02T04:00:00Z", Scheduling.ALL_DAYS, "2027-01-02", null));
+    }
+    @Test public void skippedDateIsPassedOver() {
+        assertEquals(LocalDate.of(2027, 1, 3), plan("2027-01-01T04:00:00Z", Scheduling.ALL_DAYS, null, "2027-01-02").toLocalDate());
+        assertEquals(LocalDate.of(2027, 1, 11), plan("2027-01-01T04:00:00Z", 1, null, "2027-01-04").toLocalDate());
+        assertFalse(Scheduling.isSendDay(LocalDate.of(2027, 1, 2), Scheduling.ALL_DAYS, null, LocalDate.of(2027, 1, 2)));
+    }
+    @Test public void reservedDayIsNeverScheduledAgain() {
+        Instant beforeNine = Instant.parse("2027-01-01T02:00:00Z"); // 07:30 IST
+        LocalDate today = LocalDate.of(2027, 1, 1);
+        assertEquals(today.plusDays(1), Scheduling.nextUnreserved(beforeNine, 9, 0, Scheduling.INDIA,
+                Scheduling.ALL_DAYS, null, null, today).toLocalDate());
+        assertNull(Scheduling.nextUnreserved(beforeNine, 9, 0, Scheduling.INDIA,
+                Scheduling.ALL_DAYS, today, null, today));
+    }
+    @Test public void daysPlaceholderCountsDownAndNeverGoesNegative() {
+        LocalDate end = LocalDate.of(2027, 1, 10);
+        assertEquals("9 days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 1), end));
+        assertEquals("0 days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 12), end));
+        assertEquals("{days} days left", MessageTemplate.render("{days} days left", LocalDate.of(2027, 1, 1), null));
+    }
+    @Test public void historyLinesAreGroupedForDisplay() {
+        assertEquals(HistoryKind.SUCCESS, HistoryKind.of("x · Handed to Android SMS API"));
+        assertEquals(HistoryKind.SUCCESS, HistoryKind.of("x · Delivery report: delivered"));
+        assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Carrier submission failed (2)"));
+        assertEquals(HistoryKind.FAILURE, HistoryKind.of("x · Test SMS failed: no SIM"));
+        assertEquals(HistoryKind.NOTICE, HistoryKind.of("x · Delivery pending (report not confirmed)"));
+    }
 }

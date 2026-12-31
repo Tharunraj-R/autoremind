@@ -2,8 +2,8 @@ package com.autoremind.gateway;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.annotation.SuppressLint;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -23,13 +23,29 @@ public final class ReminderPreferences {
     public boolean save(String phone, String msg, int h, int m, boolean hasConsent, int sim) {
         return prefs.edit().putString("recipient", phone.trim()).putString("message", msg.trim()).putInt("hour", h).putInt("minute", m).putBoolean("consent", hasConsent).putInt("subscription", sim).commit();
     }
+    public int days() { return prefs.getInt("days", Scheduling.ALL_DAYS); }
+    public LocalDate endDate() { return date("end_date"); }
+    public LocalDate skipDate() { return date("skip_date"); }
+    public boolean setDays(int mask) { return prefs.edit().putInt("days", mask).commit(); }
+    public boolean setEndDate(LocalDate day) { return putDate("end_date", day); }
+    public boolean setSkipDate(LocalDate day) { return putDate("skip_date", day); }
+    private LocalDate date(String key) {
+        String stored = prefs.getString(key, "");
+        return stored.isEmpty() ? null : LocalDate.parse(stored);
+    }
+    private boolean putDate(String key, LocalDate day) {
+        return prefs.edit().putString(key, day == null ? "" : day.toString()).commit();
+    }
+    /** Next send under the saved plan, or null when the plan has no remaining day. */
+    public ZonedDateTime nextOccurrence() {
+        return Scheduling.nextUnreserved(Instant.now(), hour(), minute(), Scheduling.INDIA, days(), endDate(), skipDate(), date("reserved_date"));
+    }
+    public void clearHistory() { prefs.edit().remove("history").apply(); }
     public boolean setEnabled(boolean value) { return prefs.edit().putBoolean("enabled", value).commit(); }
     public boolean setConsent(boolean value) { return prefs.edit().putBoolean("consent", value).commit(); }
     public boolean reservedToday(ZoneId zone) {
         return ZonedDateTime.now(zone).toLocalDate().toString().equals(prefs.getString("reserved_date", ""));
     }
-    @SuppressLint("ApplySharedPref")
-    public void clearReservationToday() { prefs.edit().remove("reserved_date").commit(); }
     public boolean reserveToday(ZoneId zone) {
         synchronized (prefs) {
             return new DailyReservation(new DailyReservation.Store() {
@@ -37,10 +53,6 @@ public final class ReminderPreferences {
                 @Override public boolean write(String date) { return prefs.edit().putString("reserved_date", date).commit(); }
             }).reserve(ZonedDateTime.now(zone).toLocalDate());
         }
-    }
-    public String nextTime() {
-        return Scheduling.nextOccurrence(Instant.now(), hour(), minute(), Scheduling.INDIA)
-                .format(DateTimeFormatter.ofPattern("EEE, dd MMM yyyy 'at' hh:mm a 'IST'", Locale.ENGLISH));
     }
     public void addResult(String state) {
         String old = prefs.getString("history", "");
