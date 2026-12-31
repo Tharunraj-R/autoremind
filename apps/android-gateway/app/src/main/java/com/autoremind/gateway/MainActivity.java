@@ -191,6 +191,13 @@ public final class MainActivity extends Activity {
                 .putExtra(EditActivity.EXTRA_COPY_OF, source.id), EDIT);
     }
 
+    void addEmailReminder() {
+        if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
+        else startActivityForResult(new Intent(this, EditActivity.class).putExtra(EditActivity.EXTRA_EMAIL_ONLY, true), EDIT);
+    }
+
+    void setUpMail() { SenderSettings.mail(this, this::refresh); }
+
     void addReminder() {
         if (store.all().size() >= Reminder.MAX_REMINDERS) Ui.toast(this, R.string.reminder_limit);
         else edit(0);
@@ -209,7 +216,7 @@ public final class MainActivity extends Activity {
         int problem = Ui.contentProblem(r);
         if (problem != 0) { Ui.toast(this, problem); edit(r.id); return; }
         if (!r.dryRun && !r.email.isEmpty() && !new MailAccount(this).configured()) { Ui.toast(this, R.string.need_mail_account); showPage(3); return; }
-        if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
+        if (r.bySms && !ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
         if (!ReminderScheduler.hasExactAlarmAccess(this)) {
             new AlertDialog.Builder(this).setTitle(R.string.allow_exact_alarms).setMessage(R.string.exact_alarm_help)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -223,7 +230,7 @@ public final class MainActivity extends Activity {
         if (r.sendLimitReached()) r.sentCount = 0;
         r.armedAt = 0;
         if (ReminderScheduler.next(store, r) == null) { Ui.toast(this, R.string.no_send_day); return; }
-        if (LocalDate.now(Scheduling.INDIA).equals(store.reservedDate(r.phone))) Ui.toast(this, R.string.today_already_used);
+        if (LocalDate.now(Scheduling.INDIA).equals(store.reservedDate(r))) Ui.toast(this, R.string.today_already_used);
         r.enabled = true;
         store.save(r);
         ReminderScheduler.sync(this, store, r, true);
@@ -256,9 +263,9 @@ public final class MainActivity extends Activity {
     }
 
     void refresh() {
-        boolean eligible = ReminderScheduler.canSend(this) && ReminderScheduler.hasExactAlarmAccess(this);
+        boolean sms = ReminderScheduler.canSend(this), alarm = ReminderScheduler.hasExactAlarmAccess(this);
         for (Reminder r : store.all()) {
-            if (r.enabled && !eligible) { r.enabled = false; store.save(r); ReminderScheduler.cancel(this, r.id); }
+            if (r.enabled && (!alarm || r.bySms && !sms)) { r.enabled = false; store.save(r); ReminderScheduler.cancel(this, r.id); }
         }
         home.show();
         schedule.show();

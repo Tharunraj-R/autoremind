@@ -48,6 +48,10 @@
 <LinearLayout android:id="@+id/quickCard" style="@style/Card">
 <TextView style="@style/Section" android:text="@string/quick_actions"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
+<Button android:id="@+id/quickEmail" style="@style/Tile" android:drawableTop="@drawable/ic_mail" android:text="@string/quick_email"/>
+<Button android:id="@+id/quickMail" style="@style/Tile" android:drawableTop="@drawable/ic_person" android:text="@string/mail_account"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
 <Button android:id="@+id/quickSubscription" style="@style/Tile" android:drawableTop="@drawable/ic_plus" android:text="@string/quick_subscription"/>
 <Button android:id="@+id/quickQuiet" style="@style/Tile" android:drawableTop="@drawable/ic_pause" android:text="@string/quiet_days"/>
 </LinearLayout>

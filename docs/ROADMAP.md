@@ -41,6 +41,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Home dashboard cards, Activity filters, success rate and history export, and Duplicate reminder.
 
+## Added in 5.2
+
+- Email as its own channel: email-only, SMS-only or both, with no SMS permission needed for email.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

@@ -5,7 +5,7 @@
 <TextView android:id="@+id/scheduleTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold"/>
 <TextView android:id="@+id/scheduleAmPm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_muted" android:textSize="12sp"/>
 </LinearLayout>
-<ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_chat" android:tint="@color/primary" android:importantForAccessibility="no"/>
+<ImageView android:id="@+id/scheduleIcon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_chat" android:tint="@color/primary" android:importantForAccessibility="no"/>
 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
 <TextView android:id="@+id/scheduleTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="15sp" android:textStyle="bold"/>
 <TextView android:id="@+id/scheduleTo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/text_muted" android:textSize="12sp"/>

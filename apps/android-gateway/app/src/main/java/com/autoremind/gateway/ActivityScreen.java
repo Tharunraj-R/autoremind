@@ -100,7 +100,7 @@ final class ActivityScreen {
         ((TextView) row.findViewById(R.id.timelineTitle)).setText(title);
 
         TextView to = row.findViewById(R.id.timelineTo);
-        String address = match == null ? "" : email ? match.email : match.phone;
+        String address = match == null ? "" : email ? match.email : match.recipient();
         to.setVisibility(status == ActivityLog.Status.INFO || address.isEmpty() ? View.GONE : View.VISIBLE);
         to.setText(app.getString(R.string.preview_to, address));
 

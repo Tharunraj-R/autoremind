@@ -1,6 +1,6 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.1.0` and version code `50100`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.2.0` and version code `50200`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
@@ -8,10 +8,10 @@ The Android app keeps application ID `com.autoremind.gateway`, uses version name
 - **Schedule:** a week of planned sends grouped by day, with search and an All/Running/Stopped filter. Each row's ⋮ menu has Start or Stop, Skip next, Mark as done, Edit and Duplicate (message and plan only; the number and consent are entered fresh). Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
 - **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report. Filter by status, see the eight-week success rate and export the stored history as CSV.
 - **Settings:** readiness checklist, English or Tamil (Android 13+), backup and restore, and updates. A backup file is not encrypted; restored reminders come back stopped and need consent again.
-- **Editor:** name, number and consent, message, time, repeat (daily, weekdays, weekends or chosen days) and safety mode. **Dry run** follows the schedule and records it in Activity but sends no SMS or email. Email, extra messages, end date, send limit, SIM and test SMS are under **More options**. SMS only; the WhatsApp option is shown as unavailable.
+- **Editor:** channel (SMS, email or both), name, number or email address and consent, message, time, repeat (daily, weekdays, weekends or chosen days) and safety mode. **Dry run** follows the schedule and records it in Activity but sends no SMS or email. Extra messages, end date, send limit, SIM and test SMS are under **More options**. The WhatsApp option is shown as unavailable.
 - **Safety and extras:** optional app lock (phone screen lock), monthly SMS limit, subscription spend totals, tap an Activity row for details, and **Email this message**, which opens your mail app for you to send.
 - **Control:** rotate several messages, stop after a set number of sends, and mark quiet days. A send more than an hour late is not sent automatically; the app asks first.
-- **Sender:** owner name (optionally added to messages), which SIM sends, and a mail account. A reminder with an email address is emailed at the same time as its SMS, at most once per address per day, using SMTP over TLS. Use an app password; it is encrypted with an Android Keystore key and left out of backups.
+- **Sender:** owner name (optionally added to messages), which SIM sends, and a mail account. A reminder with the Email channel is emailed at its set time, with or without an SMS, at most once per address per day, using SMTP over TLS. Use an app password; it is encrypted with an Android Keystore key and left out of backups.
 - **Alerts:** an optional notice when no delivery report arrives about an hour after the carrier accepts a reminder (some carriers never report, and a reboot drops the pending check), and an optional Sunday 6 PM summary of the week. Both use inexact alarms.
 - **Email again:** offered in Activity only when the mail server definitely refused today's email. An uncertain result, such as a lost connection after the message was sent, is never retried.
 - **Outside the app:** home screen countdown widget, Quick Settings pause tile, and notifications for sent and failed reminders.

@@ -78,7 +78,7 @@ final class ScheduleScreen {
         for (Reminder r : all) {
             boolean active = r.enabled && r.consent;
             if (filter == 1 && !active || filter == 2 && active) continue;
-            if (!search.isEmpty() && !(r.title() + " " + r.phone).toLowerCase(Locale.ROOT).contains(search)) continue;
+            if (!search.isEmpty() && !(r.title() + " " + r.phone + " " + r.email).toLowerCase(Locale.ROOT).contains(search)) continue;
             matching.add(r);
         }
         List<Plan.Slot> slots = Plan.between(matching, Instant.now(), start, start.plusDays(6), store.quietDays(), store::reservedDate);
@@ -132,7 +132,8 @@ final class ScheduleScreen {
         ((TextView) row.findViewById(R.id.scheduleTime)).setText(time.format(DateTimeFormatter.ofPattern("hh:mm", Locale.ENGLISH)));
         ((TextView) row.findViewById(R.id.scheduleAmPm)).setText(time.format(DateTimeFormatter.ofPattern("a", Locale.ENGLISH)));
         ((TextView) row.findViewById(R.id.scheduleTitle)).setText(r.title());
-        String to = app.getString(R.string.preview_to, r.phone);
+        String to = app.getString(R.string.preview_to, r.recipient());
+        ((android.widget.ImageView) row.findViewById(R.id.scheduleIcon)).setImageResource(r.bySms ? R.drawable.ic_chat : R.drawable.ic_mail);
         ((TextView) row.findViewById(R.id.scheduleTo)).setText(r.dryRun ? to + " · " + app.getString(R.string.safety_dry) : to);
         boolean active = r.enabled && r.consent;
         TextView badge = row.findViewById(R.id.scheduleBadge);
@@ -143,7 +144,7 @@ final class ScheduleScreen {
         row.findViewById(R.id.scheduleMain).setOnClickListener(v -> app.edit(r.id));
         row.findViewById(R.id.scheduleMore).setOnClickListener(v -> menu(v, r, active, today));
         View late = row.findViewById(R.id.scheduleSendMissed);
-        boolean missed = active && !store.paused() && today.equals(r.missedDate) && !today.equals(store.reservedDate(r.phone));
+        boolean missed = active && !store.paused() && today.equals(r.missedDate) && !today.equals(store.reservedDate(r));
         late.setVisibility(missed ? View.VISIBLE : View.GONE);
         late.setOnClickListener(v -> app.confirmMissed(r.id));
         return row;

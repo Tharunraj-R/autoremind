@@ -26,7 +26,7 @@ final class Notifications {
         Notification.Action action = new Notification.Action.Builder(null, context.getString(R.string.mark_done),
                 PendingIntent.getBroadcast(context, r.id, done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build();
         show(context, STATUS, SENT_BASE + r.id, context.getString(R.string.notify_sent_title),
-                context.getString(R.string.notify_sent_text, r.title()), action);
+                context.getString(r.bySms ? R.string.notify_sent_text : R.string.notify_email_text, r.title()), action);
     }
 
     static void failure(Context context, Reminder r, String reason) {

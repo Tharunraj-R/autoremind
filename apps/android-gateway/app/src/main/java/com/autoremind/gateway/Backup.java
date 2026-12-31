@@ -48,7 +48,8 @@ public final class Backup {
             if (r.length() > Reminder.MAX_REMINDERS || s.length() > 200) throw new IllegalArgumentException("Too many entries");
             for (int i = 0; i < r.length(); i++) {
                 Reminder item = Reminder.fromJson(r.getJSONObject(i));
-                if (!Validation.isPhoneValid(item.phone) || item.hour < 0 || item.hour > 23 || item.minute < 0 || item.minute > 59)
+                boolean addressed = item.bySms ? Validation.isPhoneValid(item.phone) : SmtpClient.isAddress(item.email);
+                if (!addressed || item.hour < 0 || item.hour > 23 || item.minute < 0 || item.minute > 59)
                     throw new IllegalArgumentException("Invalid reminder");
                 item.id = i + 1;
                 item.enabled = false;

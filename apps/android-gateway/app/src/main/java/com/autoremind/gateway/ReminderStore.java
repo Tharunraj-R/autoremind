@@ -98,6 +98,13 @@ public final class ReminderStore {
         return latest;
     }
 
+    /** The last day this reminder's channel was used: the number for SMS, else the address. */
+    public LocalDate reservedDate(Reminder r) {
+        if (r.bySms) return reservedDate(r.phone);
+        String stored = prefs.getString("reserved_mail_" + r.email.toLowerCase(Locale.ROOT), "");
+        return stored.isEmpty() ? null : LocalDate.parse(stored);
+    }
+
     public boolean reserveToday(String phone) {
         String key = reservationKey(phone);
         if (LocalDate.now(Scheduling.INDIA).equals(reservedDate(phone))) return false;

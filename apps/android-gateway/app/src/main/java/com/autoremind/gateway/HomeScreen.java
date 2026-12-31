@@ -25,6 +25,8 @@ final class HomeScreen {
         brand.setSpan(new android.text.style.ForegroundColorSpan(app.getColor(R.color.text_primary)), 0, 4,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ((TextView) app.findViewById(R.id.brand)).setText(brand);
+        Ui.click(app, R.id.quickEmail, app::addEmailReminder);
+        Ui.click(app, R.id.quickMail, app::setUpMail);
         Ui.click(app, R.id.quickSubscription, () -> app.editSubscription(new Subscription()));
         Ui.click(app, R.id.quickQuiet, app::editQuietDays);
         Ui.click(app, R.id.quickImport, app::pickSubscriptionFile);
@@ -64,6 +66,7 @@ final class HomeScreen {
         if (shown != null) {
             String detail = soonest != null ? day(soonest.at.toLocalDate()) + " · " + app.repeatText(shown.days)
                     : app.getString(store.paused() && !active.isEmpty() ? R.string.paused : R.string.stopped);
+            icon(row, shown);
             fill(row, shown.title(), shown.dryRun ? detail + " · " + app.getString(R.string.safety_dry) : detail);
             row.setOnClickListener(v -> app.showPage(1));
         }
@@ -89,7 +92,8 @@ final class HomeScreen {
         if (second) {
             Plan.Slot slot = slots.get(1);
             fill(app.findViewById(R.id.nextRow), slot.reminder.title(), day(slot.at.toLocalDate()) + ", "
-                    + slot.at.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)) + " · " + app.getString(R.string.sms));
+                    + slot.at.format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)) + " · " + channel(slot.reminder));
+            icon(app.findViewById(R.id.nextRow), slot.reminder);
             next.setOnClickListener(v -> app.openSchedule(slot.at.toLocalDate()));
         }
 
@@ -119,7 +123,7 @@ final class HomeScreen {
         LocalDate day = soonest != null && soonest.reminder.id == r.id ? soonest.at.toLocalDate() : today;
         String text = app.store.sign(MessageTemplate.render(r.messageFor(r.sentCount), day, r.endDate));
         ((TextView) app.findViewById(R.id.previewText)).setText(text);
-        ((TextView) app.findViewById(R.id.previewInfo)).setText(app.getString(R.string.preview_info, r.title(), SmsBudget.parts(text)));
+        ((TextView) app.findViewById(R.id.previewInfo)).setText(r.bySms ? app.getString(R.string.preview_info, r.title(), SmsBudget.parts(text)) : r.title() + " · " + channel(r));
         card.setOnClickListener(v -> app.edit(r.id));
     }
 
@@ -174,8 +178,16 @@ final class HomeScreen {
         return date.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault()));
     }
 
+    private String channel(Reminder r) {
+        if (!r.bySms) return app.getString(R.string.email_channel);
+        return app.getString(r.email.isEmpty() ? R.string.sms : R.string.sms_and_email);
+    }
+
+    private void icon(View row, Reminder r) {
+        ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(r.bySms ? R.drawable.ic_chat : R.drawable.ic_mail);
+    }
+
     private void fill(View row, String title, String subtitle) {
-        ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(R.drawable.ic_chat);
         ((TextView) row.findViewById(R.id.rowTitle)).setText(title);
         ((TextView) row.findViewById(R.id.rowSubtitle)).setText(subtitle);
     }

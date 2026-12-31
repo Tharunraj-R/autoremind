@@ -16,7 +16,8 @@ final class Ui {
     /** The first reason this reminder cannot send, as a string resource, or 0 when it is complete. */
     static int contentProblem(Reminder r) {
         java.time.LocalDate today = java.time.LocalDate.now(Scheduling.INDIA);
-        if (!Validation.isPhoneValid(r.phone)) return R.string.need_phone;
+        if (r.bySms && !Validation.isPhoneValid(r.phone)) return R.string.need_phone;
+        if (!r.bySms && r.email.isEmpty()) return R.string.need_email;
         for (String message : r.messages()) {
             if (!Validation.isMessageValid(MessageTemplate.render(message, today, r.endDate))) return R.string.need_message;
             if (MessageTemplate.needsEndDate(message) && r.endDate == null) return R.string.need_end_date;

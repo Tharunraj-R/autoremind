@@ -19,14 +19,14 @@ final class Plan {
 
     /** Future sends on the days first to last inclusive, earliest first. */
     static List<Slot> between(List<Reminder> reminders, Instant now, LocalDate first, LocalDate last,
-                              Set<LocalDate> quiet, Function<String, LocalDate> reserved) {
+                              Set<LocalDate> quiet, Function<Reminder, LocalDate> reserved) {
         LocalDate today = now.atZone(Scheduling.INDIA).toLocalDate();
         List<Slot> result = new ArrayList<>();
         for (Reminder r : reminders) {
             if (r.done) continue;
             // Counted from today so that a send limit also applies to later weeks.
             int left = r.maxSends > 0 && !r.sendLimitReached() ? r.maxSends - r.sentCount : Integer.MAX_VALUE;
-            LocalDate used = reserved.apply(r.phone);
+            LocalDate used = reserved.apply(r);
             for (LocalDate day = today; !day.isAfter(last) && left > 0; day = day.plusDays(1)) {
                 if (quiet.contains(day) || day.equals(used) || !Scheduling.isSendDay(day, r.days, r.endDate, r.skipDate)) continue;
                 ZonedDateTime at = day.atTime(r.hour, r.minute).atZone(Scheduling.INDIA);

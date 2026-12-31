@@ -23,7 +23,7 @@ final class Sender {
             return;
         }
         email(context, store, r, message, whenDone);
-        sms(context, store, r, message);
+        if (r.bySms) sms(context, store, r, message);
     }
 
     private static void email(Context context, ReminderStore store, Reminder r, String message, Runnable whenDone) {
@@ -36,7 +36,16 @@ final class Sender {
             return;
         }
         // Reserved before sending, so an uncertain result is not tried again today.
-        if (!store.reserveEmailToday(r.email)) { whenDone.run(); return; }
+        if (!store.reserveEmailToday(r.email)) {
+            if (!r.bySms) store.addResult(label, "Skipped: already attempted for this address today; no duplicate sent");
+            whenDone.run();
+            return;
+        }
+        // Without an SMS the email is the send that counts towards rotation and the limit.
+        if (!r.bySms) {
+            r.sentCount++;
+            store.save(r);
+        }
         deliver(context, store, r, account, message, whenDone);
     }
 
@@ -74,6 +83,7 @@ final class Sender {
                 }
                 store.addResult(label, failed == null ? "Email sent" : "Failed: email not sent (" + failed + ")");
                 if (failed != null) Notifications.failure(context, r, context.getString(R.string.mail_not_sent));
+                else if (!r.bySms) Notifications.sent(context, r);
                 whenDone.run();
             });
         }).start();

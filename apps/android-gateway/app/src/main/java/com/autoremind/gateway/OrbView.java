@@ -3,9 +3,7 @@ package com.autoremind.gateway;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.View;
 
@@ -19,19 +17,13 @@ public final class OrbView extends View {
     @Override protected void onDraw(Canvas canvas) {
         float cx = getWidth() / 2f, cy = getHeight() / 2f, radius = Math.min(cx, cy) * 0.56f;
 
-        paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new RadialGradient(cx, cy, radius * 1.75f, 0x6635E6A0, 0x0035E6A0, Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, radius * 1.75f, paint);
-
         canvas.save();
         canvas.rotate(-18, cx, cy);
         ring(canvas, cx, cy, radius, 180);
         paint.setStyle(Paint.Style.FILL);
-        paint.setShader(new RadialGradient(cx - radius * 0.4f, cy - radius * 0.45f, radius * 1.7f,
-                new int[]{0xFF9CFFD6, 0xFF1FB57C, 0xFF06301F}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        paint.setColor(0xFF178A5E);
         canvas.drawCircle(cx, cy, radius, paint);
-        // Faint bands give the globe some depth.
-        paint.setShader(null);
+        // Faint bands mark it as a globe.
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(radius * 0.035f);
         paint.setColor(0x33BFFFE4);
@@ -46,10 +38,9 @@ public final class OrbView extends View {
 
     /** Half of the ring: 180 draws the part behind the globe, 0 the part in front. */
     private void ring(Canvas canvas, float cx, float cy, float radius, int start) {
-        paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(radius * 0.09f);
-        paint.setColor(start == 0 ? 0xFF7CF7C4 : 0x8035E6A0);
+        paint.setColor(start == 0 ? 0xFF7CF7C4 : 0xFF1C6E4C);
         oval.set(cx - radius * 1.62f, cy - radius * 0.46f, cx + radius * 1.62f, cy + radius * 0.46f);
         canvas.drawArc(oval, start, 180, false, paint);
     }

@@ -9,15 +9,18 @@
 <LinearLayout style="@style/Card" >
 <TextView style="@style/Label" android:text="@string/channel" android:layout_marginTop="0dp"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
-<TextView android:id="@+id/smsChannel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_chat" android:drawablePadding="10dp" android:drawableTint="@color/text_primary" android:gravity="center_vertical" android:paddingHorizontal="14dp" android:text="@string/sms" android:textColor="@color/text_primary" android:textStyle="bold" />
-<TextView android:id="@+id/whatsappChannel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_whatsapp" android:drawablePadding="10dp" android:drawableTint="@color/text_primary" android:gravity="center_vertical" android:paddingHorizontal="14dp" android:text="@string/whatsapp" android:textColor="@color/text_primary" android:textStyle="bold" android:alpha="0.45"/>
+<TextView android:id="@+id/smsChannel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_chat" android:drawablePadding="6dp" android:drawableTint="@color/text_primary" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:textSize="13sp" android:text="@string/sms" android:textColor="@color/text_primary" android:textStyle="bold" />
+<TextView android:id="@+id/emailChannel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_mail" android:drawablePadding="6dp" android:drawableTint="@color/text_primary" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:textSize="13sp" android:text="@string/email_channel" android:textColor="@color/text_primary" android:textStyle="bold" />
+<TextView android:id="@+id/whatsappChannel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_whatsapp" android:drawablePadding="6dp" android:drawableTint="@color/text_primary" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:textSize="13sp" android:text="@string/whatsapp" android:textColor="@color/text_primary" android:textStyle="bold" android:alpha="0.45"/>
 </LinearLayout>
 <TextView style="@style/Label" android:text="@string/recipient" />
 <EditText android:id="@+id/nameInput" style="@style/Input" android:hint="@string/name_hint" android:inputType="textCapWords" android:maxLength="30" android:importantForAutofill="no"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_input" android:gravity="center_vertical">
+<LinearLayout android:id="@+id/phoneRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_input" android:gravity="center_vertical">
 <EditText android:id="@+id/recipientInput" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:background="@null" android:drawableStart="@drawable/ic_person" android:drawablePadding="12dp" android:paddingHorizontal="14dp" android:hint="@string/recipient_hint" android:inputType="phone" android:autofillHints="phone" android:textColor="@color/text_primary" android:textColorHint="@color/text_muted" android:textSize="16sp"/>
 <ImageButton android:id="@+id/contactButton" android:layout_width="56dp" android:layout_height="52dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_person_add" android:contentDescription="@string/pick_contact"/>
 </LinearLayout>
+<EditText android:id="@+id/emailInput" style="@style/Input" android:hint="@string/email_hint" android:inputType="textEmailAddress" android:importantForAutofill="no"/>
+<Button android:id="@+id/mailSetupButton" style="@style/Outline" android:text="@string/mail_setup" android:visibility="gone"/>
 <TextView style="@style/Label" android:text="@string/message" />
 <EditText android:id="@+id/messageInput" style="@style/Input" android:gravity="top" android:hint="@string/message_hint" android:inputType="textCapSentences|textMultiLine" android:minLines="4" android:importantForAutofill="no"/>
 <TextView android:id="@+id/lengthText" style="@style/Body" android:gravity="end"/>
@@ -39,7 +42,6 @@
 </LinearLayout>
 <Button android:id="@+id/moreButton" style="@style/Ghost" android:text="@string/more_options"/>
 <LinearLayout android:id="@+id/moreSection" style="@style/Card" android:visibility="gone">
-<EditText android:id="@+id/emailInput" style="@style/Input" android:hint="@string/email_hint" android:inputType="textEmailAddress" android:importantForAutofill="no"/>
 <EditText android:id="@+id/variantsInput" style="@style/Input" android:gravity="top" android:hint="@string/variants_hint" android:inputType="textCapSentences|textMultiLine" android:minLines="2" android:importantForAutofill="no"/>
 <Button android:id="@+id/presetButton" style="@style/Ghost" android:text="@string/use_template" />
 <Button android:id="@+id/emailButton" style="@style/Ghost" android:text="@string/email_message"/>
@@ -48,7 +50,7 @@
 <TextView style="@style/Body" android:text="@string/end_date_help" />
 <Button android:id="@+id/simButton" style="@style/Ghost" android:text="@string/choose_sim" />
 <Spinner android:id="@+id/simSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:minHeight="48dp" android:visibility="gone"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center_vertical">
+<LinearLayout android:id="@+id/testRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center_vertical">
 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/test_mode" android:textColor="@color/text_primary" android:textStyle="bold"/>
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/test_mode_help" android:textColor="@color/text_muted" android:textSize="13sp"/>

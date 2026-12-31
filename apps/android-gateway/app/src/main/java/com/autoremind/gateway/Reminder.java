@@ -28,6 +28,8 @@ public final class Reminder {
     public LocalDate missedDate;
     /** Safety mode: the schedule runs and is logged, but no SMS or email leaves the phone. */
     public boolean dryRun;
+    /** False for a reminder that only emails. Email is on whenever an address is set. */
+    public boolean bySms = true;
 
     public java.util.List<String> messages() {
         java.util.List<String> all = new java.util.ArrayList<>();
@@ -49,7 +51,10 @@ public final class Reminder {
         return digits.length() < 4 ? "" : "•••• " + digits.substring(digits.length() - 4);
     }
 
-    public String title() { return name.trim().isEmpty() ? maskedPhone() : name.trim(); }
+    public String title() { return !name.trim().isEmpty() ? name.trim() : bySms ? maskedPhone() : email; }
+
+    /** Where it goes, for lists. */
+    public String recipient() { return bySms ? phone : email; }
 
     public JSONObject toJson() {
         try {
@@ -57,7 +62,7 @@ public final class Reminder {
                     .put("hour", hour).put("minute", minute).put("days", days).put("sim", sim)
                     .put("endDate", text(endDate)).put("skipDate", text(skipDate))
                     .put("consent", consent).put("enabled", enabled).put("done", done).put("armedAt", armedAt)
-                    .put("email", email).put("variants", variants).put("maxSends", maxSends).put("sentCount", sentCount).put("missedDate", text(missedDate)).put("dryRun", dryRun);
+                    .put("email", email).put("variants", variants).put("maxSends", maxSends).put("sentCount", sentCount).put("missedDate", text(missedDate)).put("dryRun", dryRun).put("sms", bySms);
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -75,6 +80,7 @@ public final class Reminder {
         r.email = json.optString("email"); r.variants = json.optString("variants"); r.maxSends = json.optInt("maxSends"); r.sentCount = json.optInt("sentCount");
         r.missedDate = date(json.optString("missedDate"));
         r.dryRun = json.optBoolean("dryRun");
+        r.bySms = json.optBoolean("sms", true);
         return r;
     }
 

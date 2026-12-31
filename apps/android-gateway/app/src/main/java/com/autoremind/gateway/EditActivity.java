@@ -37,7 +37,7 @@ import org.json.JSONObject;
 public final class EditActivity extends Activity {
     private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41, PICK_CONTACT = 50;
     /** Prefill for a new reminder created from a subscription. */
-    static final String EXTRA_COPY_OF = "copyOf";
+    static final String EXTRA_COPY_OF = "copyOf", EXTRA_EMAIL_ONLY = "emailOnly";
     static final String EXTRA_NAME = "name", EXTRA_MESSAGE = "message", EXTRA_END_DATE = "endDate";
     private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
     private ReminderStore store;
@@ -51,6 +51,8 @@ public final class EditActivity extends Activity {
     private boolean locked;
     /** True while the day chips are shown for a hand-picked repeat. */
     private boolean customDays;
+    /** The Email channel is switched on; the address may still be empty. */
+    private boolean byEmail;
     private final List<Integer> subscriptionIds = new ArrayList<>();
 
     @Override protected void onCreate(Bundle state) {
@@ -75,12 +77,16 @@ public final class EditActivity extends Activity {
             draft.endDate = source.endDate;
             draft.maxSends = source.maxSends;
             draft.dryRun = source.dryRun;
+            draft.bySms = source.bySms;
+            byEmail = !source.bySms;
         }
         if (state != null) {
             try { draft = Reminder.fromJson(new JSONObject(state.getString("draft", ""))); }
             catch (JSONException ignored) { }
         }
         locked = saved != null && saved.enabled;
+        if (saved == null && getIntent().getBooleanExtra(EXTRA_EMAIL_ONLY, false)) draft.bySms = false;
+        byEmail = state != null ? state.getBoolean("byEmail") : byEmail || !draft.bySms || !draft.email.isEmpty();
         name = findViewById(R.id.nameInput); phone = findViewById(R.id.recipientInput); message = findViewById(R.id.messageInput);
         variants = findViewById(R.id.variantsInput); maxSends = findViewById(R.id.maxSendsInput);
         variants.setText(draft.variants);
@@ -103,7 +109,7 @@ public final class EditActivity extends Activity {
             more.setVisibility(more.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         });
         // Options already in use are not hidden.
-        if (!draft.email.isEmpty() || !draft.variants.isEmpty() || draft.endDate != null || draft.maxSends > 0)
+        if (!draft.variants.isEmpty() || draft.endDate != null || draft.maxSends > 0)
             findViewById(R.id.moreSection).setVisibility(View.VISIBLE);
         for (int i = 0; i < DAY_IDS.length; i++) {
             int bit = 1 << i;
@@ -121,8 +127,10 @@ public final class EditActivity extends Activity {
             else updateSims();
         });
         Ui.click(this, R.id.backButton, this::finish);
+        Ui.click(this, R.id.smsChannel, () -> toggleChannel(true));
+        Ui.click(this, R.id.emailChannel, () -> toggleChannel(false));
+        Ui.click(this, R.id.mailSetupButton, () -> SenderSettings.mail(this, this::refresh));
         Ui.click(this, R.id.whatsappChannel, () -> Ui.toast(this, R.string.whatsapp_unavailable));
-        findViewById(R.id.smsChannel).setSelected(true);
         ((TextView) findViewById(R.id.editTitle)).setText(saved == null ? R.string.new_reminder_heading : R.string.edit_title);
         // The switch only asks for one test; it never stays on or schedules anything.
         Switch test = findViewById(R.id.testSwitch);
@@ -162,6 +170,7 @@ public final class EditActivity extends Activity {
         super.onSaveInstanceState(state);
         read();
         state.putString("draft", draft.toJson().toString());
+        state.putBoolean("byEmail", byEmail);
     }
 
     private static TextWatcher afterChange(Runnable action) {
@@ -177,7 +186,7 @@ public final class EditActivity extends Activity {
         draft.phone = phone.getText().toString().trim();
         draft.message = message.getText().toString().trim();
         draft.consent = consent.isChecked();
-        draft.email = email.getText().toString().trim();
+        draft.email = byEmail ? email.getText().toString().trim() : "";
         draft.variants = variants.getText().toString().trim();
         String limit = maxSends.getText().toString();
         draft.maxSends = limit.isEmpty() ? 0 : Integer.parseInt(limit);
@@ -188,7 +197,8 @@ public final class EditActivity extends Activity {
     /** Starting is left to the main screen, which checks consent, permissions and the plan. */
     private void save(boolean thenStart) {
         read();
-        if (!Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
+        if (draft.bySms && !Validation.isPhoneValid(draft.phone)) { Ui.toast(this, R.string.need_phone); return; }
+        if (byEmail && draft.email.isEmpty()) { Ui.toast(this, R.string.need_email); return; }
         if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
         if (!draft.email.isEmpty() && !SmtpClient.isAddress(draft.email)) { Ui.toast(this, R.string.need_email); return; }
         if (draft.days == 0) { Ui.toast(this, R.string.need_day); return; }
@@ -202,7 +212,15 @@ public final class EditActivity extends Activity {
     private void refresh() {
         String rendered = MessageTemplate.render(message.getText().toString(), LocalDate.now(Scheduling.INDIA), draft.endDate);
         int[] length = SmsMessage.calculateLength(rendered, false);
-        ((TextView) findViewById(R.id.lengthText)).setText(getString(R.string.length_info, message.length(), length == null ? 1 : length[0]));
+        ((TextView) findViewById(R.id.lengthText)).setText(draft.bySms
+                ? getString(R.string.length_info, message.length(), length == null ? 1 : length[0])
+                : getString(R.string.length_email, message.length()));
+        findViewById(R.id.smsChannel).setSelected(draft.bySms);
+        findViewById(R.id.emailChannel).setSelected(byEmail);
+        for (int id : new int[]{R.id.phoneRow, R.id.simButton, R.id.testRow}) findViewById(id).setVisibility(draft.bySms ? View.VISIBLE : View.GONE);
+        if (!draft.bySms) findViewById(R.id.simSpinner).setVisibility(View.GONE);
+        findViewById(R.id.emailInput).setVisibility(byEmail ? View.VISIBLE : View.GONE);
+        findViewById(R.id.mailSetupButton).setVisibility(byEmail && !new MailAccount(this).configured() ? View.VISIBLE : View.GONE);
         ((Button) findViewById(R.id.timeButton)).setText(getString(R.string.time_value, java.time.LocalTime.of(draft.hour, draft.minute)
                 .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))));
         int repeat = customDays ? R.string.custom : draft.days == Reminder.WEEKDAYS ? R.string.weekdays
@@ -218,9 +236,21 @@ public final class EditActivity extends Activity {
         findViewById(R.id.saveStartButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
         for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.emailInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.variantsInput, R.id.maxSendsInput, R.id.presetButton,
-                R.id.timeButton, R.id.repeatButton, R.id.safetyButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
+                R.id.smsChannel, R.id.emailChannel, R.id.timeButton, R.id.repeatButton, R.id.safetyButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
         for (int id : DAY_IDS) lock(id);
     }
+    /** SMS and Email switch independently, but one of them stays on. */
+    private void toggleChannel(boolean sms) {
+        if (locked) return;
+        if (sms ? draft.bySms && !byEmail : byEmail && !draft.bySms) { Ui.toast(this, R.string.need_channel); return; }
+        // Consent was given for the channels shown, so changing them asks again.
+        consent.setChecked(false);
+        if (sms) draft.bySms = !draft.bySms;
+        else byEmail = !byEmail;
+        refresh();
+        if (sms && draft.bySms) updateSims();
+    }
+
     private void pickRepeat(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         int[] names = {R.string.daily, R.string.weekdays, R.string.weekends, R.string.custom};
@@ -346,7 +376,7 @@ public final class EditActivity extends Activity {
             }
             sims.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
             sims.setSelection(Math.max(0, subscriptionIds.indexOf(draft.sim)));
-            sims.setVisibility(View.VISIBLE);
+            sims.setVisibility(draft.bySms ? View.VISIBLE : View.GONE);
         } catch (SecurityException ignored) {
             sims.setVisibility(View.GONE);
         }

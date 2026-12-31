@@ -347,7 +347,7 @@ public class CoreLogicTest {
     private static final Instant NOON = ZonedDateTime.of(2027, 1, 1, 12, 0, 0, 0, Scheduling.INDIA).toInstant();
     private static java.util.List<Plan.Slot> week(Reminder r, java.util.Set<LocalDate> quiet, LocalDate reserved) {
         return Plan.between(java.util.Collections.singletonList(r), NOON, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 7),
-                quiet, phone -> reserved);
+                quiet, r2 -> reserved);
     }
     @Test public void planListsOnlyFutureOpenDays() {
         assertEquals(6, week(planned(9), java.util.Collections.emptySet(), null).size());
@@ -374,6 +374,17 @@ public class CoreLogicTest {
         assertEquals(1, stats.failed);
         assertArrayEquals(new int[]{2, 1, 0, 0, 0, 0, 0}, stats.perDay);
         assertEquals(4, stats.entries.size());
+    }
+    @Test public void emailOnlyReminderNeedsNoNumber() throws org.json.JSONException {
+        Reminder r = new Reminder();
+        r.bySms = false; r.email = "friend@example.com";
+        assertEquals("friend@example.com", r.title());
+        assertEquals("friend@example.com", r.recipient());
+        assertFalse(Reminder.fromJson(r.toJson()).bySms);
+        assertTrue(Reminder.fromJson(new org.json.JSONObject()).bySms);
+        Backup backup = new Backup();
+        backup.reminders.add(r);
+        assertEquals("friend@example.com", Backup.parse(backup.export()).reminders.get(0).email);
     }
     @Test public void historyExportQuotesCellsAndDefusesFormulas() {
         String csv = ActivityStats.csv(ActivityLog.parse("01 Jan 2027, 09:00 AM · =SUM(\"A\") · Failed: no, signal"));

@@ -27,7 +27,7 @@ public final class ReminderScheduler {
 
     public static ZonedDateTime next(ReminderStore store, Reminder r) {
         return Scheduling.nextOpen(Instant.now(), r.hour, r.minute, Scheduling.INDIA, r.days,
-                r.endDate, r.skipDate, store.reservedDate(r.phone), store.quietDays());
+                r.endDate, r.skipDate, store.reservedDate(r), store.quietDays());
     }
 
     /**
@@ -53,7 +53,7 @@ public final class ReminderScheduler {
         }
         if (!force && !Scheduling.safeToRearm(r.armedAt, System.currentTimeMillis())) return;
         // Re-arming after a reboot or force stop must not silently swallow today's send.
-        if (Scheduling.missedToday(r.armedAt, System.currentTimeMillis(), store.reservedDate(r.phone))) noteMissed(context, store, r);
+        if (Scheduling.missedToday(r.armedAt, System.currentTimeMillis(), store.reservedDate(r))) noteMissed(context, store, r);
         long time = due.toInstant().toEpochMilli();
         try {
             if (!hasExactAlarmAccess(context)) throw new SecurityException("Exact alarms are not allowed");
@@ -69,7 +69,7 @@ public final class ReminderScheduler {
 
     static void noteMissed(Context context, ReminderStore store, Reminder r) {
         java.time.LocalDate today = java.time.LocalDate.now(Scheduling.INDIA);
-        if (today.equals(r.missedDate) || today.equals(store.reservedDate(r.phone))) return;
+        if (today.equals(r.missedDate) || today.equals(store.reservedDate(r))) return;
         r.missedDate = today;
         store.save(r);
         store.addResult(r.title(), "Missed: the phone could not send on time");

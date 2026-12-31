@@ -206,9 +206,9 @@
     <string name="mail_test_ok">Sent. Check your inbox.</string>
     <string name="mail_test_failed">Not sent: %1$s</string>
     <string name="mail_not_sent">The email was not sent. See Activity.</string>
-    <string name="email_hint">Email to send automatically (optional)</string>
+    <string name="email_hint">Recipient email address</string>
     <string name="need_email">Enter a valid email address or leave it empty.</string>
-    <string name="tagline">SMS reminder automation</string>
+    <string name="tagline">SMS &amp; email reminder automation</string>
     <string name="pill">●  %1$s</string>
     <string name="check_setup">Check setup</string>
     <string name="next_scheduled">NEXT SCHEDULED</string>
@@ -280,4 +280,11 @@
     <string name="export_saved">History saved.</string>
     <string name="export_failed">The history could not be saved.</string>
     <string name="duplicate">Duplicate</string>
+    <string name="email_channel">Email</string>
+    <string name="sms_and_email">SMS + Email</string>
+    <string name="need_channel">Keep SMS or Email on.</string>
+    <string name="length_email">%1$d / 1600</string>
+    <string name="mail_setup">Set up sender email</string>
+    <string name="quick_email">Email reminder</string>
+    <string name="notify_email_text">%1$s · accepted by the mail server</string>
 </resources>

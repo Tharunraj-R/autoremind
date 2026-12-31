@@ -204,9 +204,9 @@
     <string name="mail_test_ok">அனுப்பப்பட்டது. Inbox-ஐப் பார்க்கவும்.</string>
     <string name="mail_test_failed">அனுப்பப்படவில்லை: %1$s</string>
     <string name="mail_not_sent">மின்னஞ்சல் அனுப்பப்படவில்லை. செயல்பாட்டைப் பார்க்கவும்.</string>
-    <string name="email_hint">தானாக அனுப்ப மின்னஞ்சல் (விருப்பம்)</string>
+    <string name="email_hint">பெறுநரின் மின்னஞ்சல் முகவரி</string>
     <string name="need_email">சரியான மின்னஞ்சலை உள்ளிடவும் அல்லது காலியாக விடவும்.</string>
-    <string name="tagline">SMS நினைவூட்டல் தானியக்கம்</string>
+    <string name="tagline">SMS &amp; மின்னஞ்சல் நினைவூட்டல் தானியக்கம்</string>
     <string name="pill">●  %1$s</string>
     <string name="check_setup">அமைப்பைப் பாருங்கள்</string>
     <string name="next_scheduled">அடுத்த திட்டம்</string>
@@ -278,4 +278,11 @@
     <string name="export_saved">வரலாறு சேமிக்கப்பட்டது.</string>
     <string name="export_failed">வரலாற்றைச் சேமிக்க முடியவில்லை.</string>
     <string name="duplicate">நகலெடு</string>
+    <string name="email_channel">மின்னஞ்சல்</string>
+    <string name="sms_and_email">SMS + மின்னஞ்சல்</string>
+    <string name="need_channel">SMS அல்லது மின்னஞ்சல் ஒன்றாவது இருக்க வேண்டும்.</string>
+    <string name="length_email">%1$d / 1600</string>
+    <string name="mail_setup">அனுப்புநர் மின்னஞ்சலை அமைக்கவும்</string>
+    <string name="quick_email">மின்னஞ்சல் நினைவூட்டல்</string>
+    <string name="notify_email_text">%1$s · அஞ்சல் சேவையகம் ஏற்றது</string>
 </resources>
