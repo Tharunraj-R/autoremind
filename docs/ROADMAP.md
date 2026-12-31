@@ -15,6 +15,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 - Subscription renewal tracker with on-phone alerts.
 - Countdown, repeat days, end date, `{days}`, skip next, templates and in-app update.
 
+## Added in 3.1
+
+- Contact picker, backup and restore, and SMS reminders created from a subscription.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

@@ -137,4 +137,16 @@
     <string name="day4">Fri</string>
     <string name="day5">Sat</string>
     <string name="day6">Sun</string>
+    <string name="pick_contact">Choose from contacts</string>
+    <string name="no_contacts_app">No contacts app found.</string>
+    <string name="remind_by_sms">Create SMS reminder</string>
+    <string name="sub_message">{days} days left to cancel %1$s.</string>
+    <string name="backup_section">BACKUP</string>
+    <string name="backup">Save backup</string>
+    <string name="restore">Restore backup</string>
+    <string name="backup_warning">The file holds recipient numbers and messages without encryption. Keep it private.</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_failed">The backup could not be saved.</string>
+    <string name="restore_invalid">That file is not a valid AutoRemind backup.</string>
+    <string name="restore_confirm">Replace what is here with %1$d reminders and %2$d subscriptions? Reminders come back stopped, and consent must be confirmed again.</string>
 </resources>

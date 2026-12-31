@@ -7,6 +7,7 @@
 <TextView style="@style/Section" android:text="@string/recipient_section" />
 <EditText android:id="@+id/nameInput" style="@style/Input" android:hint="@string/name_hint" android:inputType="textCapWords" android:maxLength="30" android:importantForAutofill="no"/>
 <EditText android:id="@+id/recipientInput" style="@style/Input" android:hint="@string/recipient_hint" android:inputType="phone" android:autofillHints="phone"/>
+<Button android:id="@+id/contactButton" style="@style/Ghost" android:text="@string/pick_contact"/>
 <CheckBox android:id="@+id/consentCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:buttonTint="@color/primary" android:text="@string/consent_confirmation" android:textColor="@color/text_primary"/>
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/message_section" />

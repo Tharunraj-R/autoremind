@@ -135,4 +135,16 @@
     <string name="day4">வெ</string>
     <string name="day5">ச</string>
     <string name="day6">ஞா</string>
+    <string name="pick_contact">தொடர்புகளிலிருந்து தேர்வு செய்</string>
+    <string name="no_contacts_app">தொடர்புகள் செயலி இல்லை.</string>
+    <string name="remind_by_sms">SMS நினைவூட்டல் உருவாக்கு</string>
+    <string name="sub_message">%1$s-ஐ ரத்து செய்ய இன்னும் {days} நாட்கள்.</string>
+    <string name="backup_section">காப்புப்பிரதி</string>
+    <string name="backup">காப்புப்பிரதி சேமி</string>
+    <string name="restore">காப்புப்பிரதியை மீட்டெடு</string>
+    <string name="backup_warning">கோப்பில் பெறுநர் எண்களும் செய்திகளும் குறியாக்கமின்றி இருக்கும். பாதுகாப்பாக வைக்கவும்.</string>
+    <string name="backup_saved">காப்புப்பிரதி சேமிக்கப்பட்டது.</string>
+    <string name="backup_failed">காப்புப்பிரதியைச் சேமிக்க முடியவில்லை.</string>
+    <string name="restore_invalid">இது சரியான AutoRemind காப்புப்பிரதி அல்ல.</string>
+    <string name="restore_confirm">இங்குள்ளவற்றை %1$d நினைவூட்டல்கள், %2$d சந்தாக்களால் மாற்றவா? நினைவூட்டல்கள் நிறுத்தப்பட்டு வரும்; ஒப்புதலை மீண்டும் உறுதிசெய்ய வேண்டும்.</string>
 </resources>

@@ -212,4 +212,29 @@ public class CoreLogicTest {
         s.cycleMonths = 0;
         assertFalse(s.due(LocalDate.of(2027, 2, 1)));
     }
+    @Test public void restoredRemindersNeedConsentAgain() {
+        Backup backup = new Backup();
+        Reminder r = new Reminder();
+        r.id = 7; r.phone = "+12025550123"; r.consent = true; r.enabled = true; r.sim = 2;
+        backup.reminders.add(r);
+        backup.reservations.put("reserved_2025550123", LocalDate.of(2027, 1, 1));
+        Backup restored = Backup.parse(backup.export());
+        Reminder copy = restored.reminders.get(0);
+        assertEquals(1, copy.id);
+        assertFalse(copy.consent);
+        assertFalse(copy.enabled);
+        assertEquals(-1, copy.sim);
+        assertEquals(LocalDate.of(2027, 1, 1), restored.reservations.get("reserved_2025550123"));
+    }
+    @Test public void damagedOrForeignBackupsAreRejected() {
+        for (String bad : new String[]{"", "{}", "[1]", "{\"format\":\"other\",\"version\":1}"}) {
+            assertThrows(IllegalArgumentException.class, () -> Backup.parse(bad));
+        }
+    }
+    @Test public void contactNumbersAreTidiedAndMatchedAcrossCountryCodes() {
+        assertEquals("+919876543210", PhoneNumbers.clean("+91 98765-43210"));
+        assertEquals("9876543210", PhoneNumbers.clean("098765 43210"));
+        assertEquals("+12025550123", PhoneNumbers.clean("00 1 (202) 555.0123"));
+        assertEquals(ReminderStore.reservationKey("+919876543210"), ReminderStore.reservationKey("9876543210"));
+    }
 }

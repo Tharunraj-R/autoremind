@@ -27,7 +27,7 @@ import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
 public final class MainActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42;
+    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51;
     private static final int[] PAGES = {R.id.pageHome, R.id.pageSubs, R.id.pageHistory, R.id.pageSettings};
     private static final int[] TABS = {R.id.tabHome, R.id.tabSubs, R.id.tabHistory, R.id.tabSettings};
     private ReminderStore store;
@@ -68,6 +68,10 @@ public final class MainActivity extends Activity {
         Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
         ((TextView) findViewById(R.id.versionText)).setText(getString(R.string.version_info, AppUpdater.installedVersion(this)));
         Ui.click(this, R.id.updateButton, this::checkForUpdate);
+        Ui.click(this, R.id.backupButton, () -> new AlertDialog.Builder(this).setTitle(R.string.backup).setMessage(R.string.backup_warning)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.backup, (d, w) -> pickFile(
+                        new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "autoremind-backup.json"), SAVE_BACKUP)).show());
+        Ui.click(this, R.id.restoreButton, () -> pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT), OPEN_BACKUP));
         findViewById(R.id.languageButton).setVisibility(Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
         Ui.click(this, R.id.languageButton, this::chooseLanguage);
     }
@@ -259,6 +263,8 @@ public final class MainActivity extends Activity {
             renewal[0] = LocalDate.of(y, m + 1, d);
             date.setText(renewal[0].format(Ui.date()));
         }, renewal[0].getYear(), renewal[0].getMonthValue() - 1, renewal[0].getDayOfMonth()).show());
+        Button remind = form.findViewById(R.id.subRemind);
+        remind.setVisibility(item.id == 0 ? View.GONE : View.VISIBLE);
         AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.subscription).setView(form)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -279,7 +285,67 @@ public final class MainActivity extends Activity {
             SubscriptionReceiver.schedule(this, store);
             refresh();
         });
-        dialog.show();
+        AlertDialog shown = dialog.show();
+        remind.setOnClickListener(v -> { shown.dismiss(); remindBySms(item); });
+    }
+
+    /** Opens a prefilled reminder; the number and consent are still entered by hand. */
+    private void remindBySms(Subscription item) {
+        if (store.all().size() >= Reminder.MAX_REMINDERS) { Ui.toast(this, R.string.reminder_limit); return; }
+        LocalDate renewal = item.upcoming(LocalDate.now(Scheduling.INDIA));
+        startActivity(new Intent(this, EditActivity.class)
+                .putExtra(EditActivity.EXTRA_NAME, item.name)
+                .putExtra(EditActivity.EXTRA_MESSAGE, getString(R.string.sub_message, item.name))
+                .putExtra(EditActivity.EXTRA_END_DATE, renewal.toString()));
+    }
+
+    private void pickFile(Intent intent, int request) {
+        try {
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE).setType(request == SAVE_BACKUP ? "application/json" : "*/*"), request);
+        } catch (android.content.ActivityNotFoundException none) {
+            Ui.toast(this, R.string.backup_failed);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode == SAVE_BACKUP) saveBackup(data.getData());
+        else if (requestCode == OPEN_BACKUP) readBackup(data.getData());
+    }
+
+    private void saveBackup(Uri file) {
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+            out.write(store.backup().export().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            Ui.toast(this, R.string.backup_saved);
+        } catch (java.io.IOException | RuntimeException error) {
+            Ui.toast(this, R.string.backup_failed);
+        }
+    }
+
+    private void readBackup(Uri file) {
+        Backup backup;
+        try (java.io.InputStream in = getContentResolver().openInputStream(file)) {
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                bytes.write(buffer, 0, n);
+                if (bytes.size() > 200_000) throw new java.io.IOException("Too large");
+            }
+            backup = Backup.parse(new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException | RuntimeException error) {
+            Ui.toast(this, R.string.restore_invalid);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.restore)
+                .setMessage(getString(R.string.restore_confirm, backup.reminders.size(), backup.subscriptions.size()))
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.restore, (d, w) -> {
+                    for (Reminder r : store.all()) ReminderScheduler.cancel(this, r.id);
+                    store.restore(backup);
+                    store.addResult("", "Restored a backup; reminders are stopped");
+                    ReminderScheduler.syncAll(this, true);
+                    refresh();
+                }).show();
     }
 
     private void showHistory() {

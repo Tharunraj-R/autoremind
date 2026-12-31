@@ -86,15 +86,21 @@ public final class ReminderStore {
     public boolean setPaused(boolean value) { return prefs.edit().putBoolean("paused", value).commit(); }
 
     /** Reservations follow the number, so no second reminder can text it again the same day. */
-    static String reservationKey(String phone) { return "reserved_" + phone.replaceAll("\\D", ""); }
+    static String reservationKey(String phone) { return "reserved_" + PhoneNumbers.key(phone); }
 
     public LocalDate reservedDate(String phone) {
-        String stored = prefs.getString(reservationKey(phone), "");
-        return stored.isEmpty() ? null : LocalDate.parse(stored);
+        // Version 3.0 stored all digits; take whichever record is later.
+        LocalDate latest = null;
+        for (String key : new String[]{reservationKey(phone), "reserved_" + phone.replaceAll("\\D", "")}) {
+            String stored = prefs.getString(key, "");
+            if (!stored.isEmpty() && (latest == null || LocalDate.parse(stored).isAfter(latest))) latest = LocalDate.parse(stored);
+        }
+        return latest;
     }
 
     public boolean reserveToday(String phone) {
         String key = reservationKey(phone);
+        if (LocalDate.now(Scheduling.INDIA).equals(reservedDate(phone))) return false;
         return new DailyReservation(new DailyReservation.Store() {
             @Override public String read() { return prefs.getString(key, ""); }
             @Override public boolean write(String date) { return prefs.edit().putString(key, date).commit(); }
@@ -135,6 +141,29 @@ public final class ReminderStore {
         JSONArray json = new JSONArray();
         for (Subscription s : list) json.put(s.toJson());
         prefs.edit().putString("subscriptions", json.toString()).commit();
+    }
+
+    public Backup backup() {
+        Backup backup = new Backup();
+        backup.reminders.addAll(all());
+        backup.subscriptions.addAll(subscriptions());
+        for (java.util.Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+            if (e.getKey().startsWith("reserved_") && !e.getKey().equals("reserved_date") && e.getValue() instanceof String)
+                backup.reservations.put(e.getKey(), LocalDate.parse((String) e.getValue()));
+        }
+        return backup;
+    }
+
+    /** Replaces reminders and subscriptions. Duplicate protection is only ever moved later. */
+    public boolean restore(Backup backup) {
+        SharedPreferences.Editor editor = prefs.edit();
+        for (java.util.Map.Entry<String, LocalDate> e : backup.reservations.entrySet()) {
+            String current = prefs.getString(e.getKey(), "");
+            if (current.isEmpty() || LocalDate.parse(current).isBefore(e.getValue())) editor.putString(e.getKey(), e.getValue().toString());
+        }
+        editor.commit();
+        writeSubscriptions(backup.subscriptions);
+        return write(backup.reminders);
     }
 
     public void addResult(String label, String state) {

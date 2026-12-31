@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.database.Cursor;
+import android.provider.ContactsContract.CommonDataKinds.Phone;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.telephony.SmsMessage;
@@ -29,7 +33,9 @@ import org.json.JSONObject;
 
 /** Creates or edits one reminder. A running reminder is read-only until stopped. */
 public final class EditActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41;
+    private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41, PICK_CONTACT = 50;
+    /** Prefill for a new reminder created from a subscription. */
+    static final String EXTRA_NAME = "name", EXTRA_MESSAGE = "message", EXTRA_END_DATE = "endDate";
     private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
     private ReminderStore store;
     private Reminder draft;
@@ -46,6 +52,11 @@ public final class EditActivity extends Activity {
         store = new ReminderStore(this);
         Reminder saved = store.get(getIntent().getIntExtra(ReminderScheduler.EXTRA_ID, 0));
         draft = saved != null ? saved : new Reminder();
+        if (saved == null && getIntent().hasExtra(EXTRA_END_DATE)) {
+            draft.name = getIntent().getStringExtra(EXTRA_NAME);
+            draft.message = getIntent().getStringExtra(EXTRA_MESSAGE);
+            draft.endDate = LocalDate.parse(getIntent().getStringExtra(EXTRA_END_DATE));
+        }
         if (state != null) {
             try { draft = Reminder.fromJson(new JSONObject(state.getString("draft", ""))); }
             catch (JSONException ignored) { }
@@ -64,6 +75,7 @@ public final class EditActivity extends Activity {
             chip.setChecked((draft.days & bit) != 0);
             chip.setOnCheckedChangeListener((button, checked) -> draft.days = checked ? draft.days | bit : draft.days & ~bit);
         }
+        Ui.click(this, R.id.contactButton, this::pickContact);
         Ui.click(this, R.id.endDateButton, this::pickEndDate);
         Ui.click(this, R.id.presetButton, this::pickTemplate);
         Ui.click(this, R.id.simButton, () -> {
@@ -133,7 +145,7 @@ public final class EditActivity extends Activity {
         findViewById(R.id.lockedText).setVisibility(locked ? View.VISIBLE : View.GONE);
         findViewById(R.id.saveButton).setVisibility(locked ? View.GONE : View.VISIBLE);
         findViewById(R.id.deleteButton).setVisibility(draft.id == 0 ? View.GONE : View.VISIBLE);
-        for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.consentCheck, R.id.messageInput, R.id.presetButton,
+        for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.presetButton,
                 R.id.timeButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
         for (int id : DAY_IDS) lock(id);
     }
@@ -141,6 +153,26 @@ public final class EditActivity extends Activity {
         View view = findViewById(id);
         view.setEnabled(!locked);
         view.setAlpha(locked ? 0.5f : 1f);
+    }
+
+    /** The system picker shares only the chosen number, so no contacts permission is needed. */
+    private void pickContact() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_PICK, Phone.CONTENT_URI), PICK_CONTACT);
+        } catch (ActivityNotFoundException none) {
+            Ui.toast(this, R.string.no_contacts_app);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_CONTACT || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try (Cursor cursor = getContentResolver().query(data.getData(), new String[]{Phone.NUMBER, Phone.DISPLAY_NAME}, null, null, null)) {
+            if (cursor == null || !cursor.moveToFirst()) return;
+            // Changing the number unticks consent, which must be confirmed for this person.
+            phone.setText(PhoneNumbers.clean(cursor.getString(0)));
+            if (name.getText().toString().trim().isEmpty()) name.setText(cursor.getString(1));
+        }
     }
 
     private void pickEndDate() {

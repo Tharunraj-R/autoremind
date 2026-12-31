@@ -7,5 +7,6 @@
 <Spinner android:id="@+id/subCycle" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"/>
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/notify_days"/>
 <EditText android:id="@+id/subNotify" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:hint="@string/notify_days" android:importantForAutofill="no" android:inputType="number" android:maxLength="2"/>
+<Button android:id="@+id/subRemind" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/remind_by_sms"/>
 </LinearLayout>
 </ScrollView>

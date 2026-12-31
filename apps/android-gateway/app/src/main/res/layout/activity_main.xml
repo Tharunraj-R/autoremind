@@ -39,6 +39,11 @@
 <LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/language" /><Button android:id="@+id/languageButton" style="@style/Ghost" android:text="@string/language" /><TextView style="@style/Body" android:text="@string/language_help" />
 </LinearLayout><LinearLayout style="@style/Card" >
+<TextView style="@style/Section" android:text="@string/backup_section"/>
+<Button android:id="@+id/backupButton" style="@style/Ghost" android:text="@string/backup"/>
+<Button android:id="@+id/restoreButton" style="@style/Ghost" android:text="@string/restore"/>
+</LinearLayout>
+<LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/app_update" /><TextView android:id="@+id/versionText" style="@style/Body"/><Button android:id="@+id/updateButton" style="@style/Ghost" android:text="@string/check_update" />
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/how_it_works" /><TextView style="@style/Body" android:text="@string/settings_exact_alarm" /><TextView style="@style/Body" android:text="@string/settings_sms_permission" /><TextView style="@style/Body" android:text="@string/settings_local_mode" /><TextView style="@style/Body" android:text="@string/settings_duplicates" /><TextView style="@style/Body" android:text="@string/settings_tile" />
