@@ -63,6 +63,9 @@ final class QuickSheet {
         phone.addTextChangedListener(withdraw);
         email.addTextChangedListener(withdraw);
 
+        Ui.iconText(dialog.findViewById(R.id.sheetWhatsapp), R.drawable.ic_whatsapp, R.string.whatsapp);
+        Ui.iconText(dialog.findViewById(R.id.sheetSms), R.drawable.ic_chat, R.string.sms);
+        Ui.iconText(dialog.findViewById(R.id.sheetMail), R.drawable.ic_mail, R.string.email_channel);
         click(R.id.sheetSms, () -> toggle(true));
         click(R.id.sheetMail, () -> toggle(false));
         click(R.id.sheetWhatsapp, () -> Ui.toast(app, R.string.whatsapp_unavailable));

@@ -18,7 +18,7 @@
     <string name="mark_done_help">Use this once the subscription is cancelled. This reminder stops.</string>
     <string name="no_reminders">No reminders yet.</string>
     <string name="reminder_limit">You can keep up to 10 reminders.</string>
-    <string name="readiness">READINESS</string>
+    <string name="readiness">Readiness</string>
     <string name="check_sms">SMS permission</string>
     <string name="check_alarm">Exact alarm access</string>
     <string name="check_notify">Notifications</string>
@@ -91,7 +91,7 @@
     <string name="language">Language</string>
     <string name="language_system">Phone language</string>
     <string name="language_help">History entries are recorded in English.</string>
-    <string name="app_update">APP UPDATE</string>
+    <string name="app_update">App update</string>
     <string name="check_update">Check for updates</string>
     <string name="version_info">Installed version %1$s. Internet is used only for email and update checks.</string>
     <string name="checking_update">Checking…</string>
@@ -103,7 +103,7 @@
     <string name="update_downloading">Downloading update…</string>
     <string name="update_download_failed">The update could not be downloaded.</string>
     <string name="update_not_installed">The update was not installed.</string>
-    <string name="how_it_works">HOW IT WORKS</string>
+    <string name="how_it_works">How it works</string>
     <string name="settings_exact_alarm">Exact alarm permission is required on Android 12 and newer.</string>
     <string name="settings_sms_permission">SMS permission is used only to send your reminders and tests.</string>
     <string name="settings_local_mode">SMS reminders work without internet; email needs it.</string>
@@ -124,7 +124,7 @@
     <string name="no_contacts_app">No contacts app found.</string>
     <string name="remind_by_sms">Create SMS reminder</string>
     <string name="sub_message">{days} days left to cancel %1$s.</string>
-    <string name="backup_section">BACKUP</string>
+    <string name="backup_section">Backup</string>
     <string name="backup">Save backup</string>
     <string name="restore">Restore backup</string>
     <string name="backup_warning">The file holds recipient numbers and messages without encryption. Keep it private.</string>
@@ -141,7 +141,7 @@
     <string name="daily">Daily</string>
     <string name="tab_schedule">Schedule</string>
     <string name="tab_activity">Activity</string>
-    <string name="subscriptions_title">SUBSCRIPTIONS</string>
+    <string name="subscriptions_title">Subscriptions</string>
     <string name="filter_all">All</string>
     <string name="status_delivered">Delivered</string>
     <string name="status_pending">Pending</string>
@@ -157,7 +157,7 @@
     <string name="save_reminder">Save reminder</string>
     <string name="save_start">Save and start</string>
     <string name="new_reminder_heading">New reminder</string>
-    <string name="safety">SAFETY</string>
+    <string name="safety">Safety</string>
     <string name="app_lock">Lock app with screen lock</string>
     <string name="lock_needs_screen_lock">Set a screen lock on your phone first.</string>
     <string name="unlock_prompt">Unlock to manage reminders</string>
@@ -180,7 +180,7 @@
     <string name="send_missed_help">Today’s reminder was not sent on time. Send it now? This is a real SMS.</string>
     <string name="dont_send">Don’t send</string>
     <string name="missed_notice">Not sent on time. Open AutoRemind to send it or leave it.</string>
-    <string name="sender_section">SENDER</string>
+    <string name="sender_section">Sender</string>
     <string name="owner_name">Owner name</string>
     <string name="owner_hint">Your name</string>
     <string name="owner_value">Owner: %1$s</string>
@@ -225,15 +225,13 @@
     <string name="weekdays">Weekdays</string>
     <string name="weekends">Weekends</string>
     <string name="custom">Custom</string>
-    <string name="time_value">Time:  %1$s  ⌄</string>
-    <string name="repeat_value">Repeat:  %1$s  ⌄</string>
-    <string name="safety_value">Safety mode:  %1$s  ⌄</string>
+    <string name="safety_value">Safety mode:  %1$s</string>
     <string name="safety_live">Live</string>
     <string name="safety_dry">Dry run</string>
     <string name="safety_help">Live sends a real SMS at the set time. Dry run follows the schedule and writes it to Activity, but sends no SMS and no email.</string>
     <string name="more_options">More options  ⌄</string>
-    <string name="delivery_overview">DELIVERY OVERVIEW</string>
-    <string name="recent_activity">RECENT ACTIVITY</string>
+    <string name="delivery_overview">Delivery overview</string>
+    <string name="recent_activity">Recent activity</string>
     <string name="status_accepted">Carrier accepted</string>
     <string name="status_emailed">Email sent</string>
     <string name="status_note">Note</string>
@@ -245,7 +243,7 @@
     <string name="import_help">Nothing new was found. Each line needs: name, amount, date (yyyy-MM-dd), monthly/yearly/once, alert days. Save the spreadsheet as CSV first.</string>
     <string name="import_confirm">Add %1$d subscriptions? Lines skipped: %2$d.</string>
     <string name="import_failed">That file could not be read.</string>
-    <string name="alerts_section">ALERTS</string>
+    <string name="alerts_section">Alerts</string>
     <string name="delivery_check">Alert if no delivery report</string>
     <string name="delivery_check_help">Checked about an hour after the carrier accepts a reminder. Some carriers never send a report.</string>
     <string name="weekly_switch">Weekly summary on Sunday evening</string>
@@ -253,17 +251,17 @@
     <string name="summary_counts">%1$d sent, %2$d failed in the last 7 days.</string>
     <string name="no_report_title">No delivery report</string>
     <string name="no_report_text">%1$s · not confirmed after one hour. It will not be sent again.</string>
-    <string name="last_seven_days">LAST 7 DAYS</string>
+    <string name="last_seven_days">Last 7 days</string>
     <string name="stat_planned">Planned next 7 days</string>
-    <string name="quick_actions">QUICK ACTIONS</string>
+    <string name="quick_actions">Quick actions</string>
     <string name="quick_subscription">Add subscription</string>
     <string name="quick_import">Import CSV</string>
-    <string name="message_preview">NEXT MESSAGE</string>
+    <string name="message_preview">Next message</string>
     <string name="preview_info">%1$s · %2$d SMS</string>
-    <string name="renewals_title">UPCOMING RENEWALS</string>
+    <string name="renewals_title">Upcoming renewals</string>
     <string name="renewals_empty">No renewals tracked. Add a subscription to see it here.</string>
-    <string name="usage_title">SMS THIS MONTH</string>
-    <string name="insights_title">LAST 8 WEEKS</string>
+    <string name="usage_title">SMS this month</string>
+    <string name="insights_title">Last 8 weeks</string>
     <string name="insights">%1$d%% success · %2$d sent, %3$d failed</string>
     <string name="insights_empty">No finished sends yet.</string>
     <string name="export_history">Export history (CSV)</string>
@@ -303,4 +301,6 @@
     <string name="saved_not_started">Saved. Tap Start to turn it on.</string>
     <string name="status_sent">Sent</string>
     <string name="preview_to">To %1$s</string>
+    <string name="dry_title">Dry run (safety)</string>
+    <string name="dry_hint">Follows the schedule but sends nothing</string>
 </resources>

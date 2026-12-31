@@ -69,6 +69,7 @@ final class ActivityScreen {
         int finished = all.sent + all.failed;
         ((TextView) app.findViewById(R.id.insightText)).setText(finished == 0 ? app.getString(R.string.insights_empty)
                 : app.getString(R.string.insights, Math.round(100f * all.sent / finished), all.sent, all.failed));
+        Fonts.apply(app.findViewById(R.id.pageActivity));
     }
 
     private boolean matches(ActivityLog.Status status) {

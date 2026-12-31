@@ -50,6 +50,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 - New Home with a status orb, live countdown, today's progress and upcoming timeline.
 - Reminder Detail with the delivery journey, swipe to edit, pause or delete, and a quick New reminder sheet. A reminder saved from the sheet stays stopped until started.
 
+## Added in 5.4
+
+- Visual redesign across the app, including Activity, Settings, the editor and dialogs: near-black surfaces, light ribbon, glass orb, logo, serif headings and new icons. Home ends at System Health; its former cards remain on Schedule, Activity and Settings.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

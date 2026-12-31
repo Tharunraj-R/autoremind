@@ -1,19 +1,20 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:fitsSystemWindows="true">
 <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-<ScrollView android:id="@+id/pageHome" android:layout_width="match_parent" android:layout_height="match_parent">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
+<ScrollView android:id="@+id/pageHome" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="8dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/monogram" android:textColor="@color/text_primary" android:textSize="26sp" android:fontFamily="serif" android:tag="serif" android:textStyle="italic" android:importantForAccessibility="no"/>
+<ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
 <TextView android:id="@+id/statusPill" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="34dp" android:gravity="center" android:background="@drawable/bg_badge" android:paddingHorizontal="12dp" android:textSize="12sp"/>
 </LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:background="@drawable/bg_hero" android:gravity="center_vertical" android:paddingVertical="12dp" android:paddingEnd="12dp">
-<com.autoremind.gateway.OrbView android:id="@+id/orb" android:layout_width="0dp" android:layout_weight="1" android:layout_height="178dp"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginHorizontal="-12dp" android:background="@drawable/bg_hero" android:gravity="center_vertical" android:paddingVertical="16dp" android:paddingEnd="14dp">
+<com.autoremind.gateway.OrbView android:id="@+id/orb" android:layout_width="0dp" android:layout_weight="1" android:layout_height="250dp"/>
+<View android:layout_width="1dp" android:layout_height="150dp" android:layout_marginEnd="14dp" android:background="@color/stroke"/>
 <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical">
 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/next_title" android:textColor="@color/text_primary" android:textSize="14sp"/>
-<TextView android:id="@+id/heroTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="31sp" android:fontFamily="serif" android:tag="serif"/>
-<TextView android:id="@+id/heroCountdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:background="@drawable/bg_outline" android:paddingHorizontal="20dp" android:paddingVertical="6dp" android:textColor="@color/primary" android:textStyle="bold"/>
-<TextView android:id="@+id/pauseButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical" android:background="?android:attr/selectableItemBackground" android:drawableStart="@drawable/ic_pause" android:drawableTint="@color/primary" android:drawablePadding="10dp" android:textColor="@color/text_primary" android:textSize="15sp" android:focusable="true"/>
+<TextView android:id="@+id/heroTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="34sp" android:fontFamily="serif" android:tag="serif"/>
+<TextView android:id="@+id/heroCountdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:background="@drawable/bg_outline" android:paddingHorizontal="20dp" android:paddingVertical="7dp" android:textColor="@color/primary" android:textSize="15sp" android:textStyle="bold"/>
+<TextView android:id="@+id/pauseButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:minHeight="48dp" android:gravity="center_vertical" android:background="?android:attr/selectableItemBackground" android:drawableTint="@color/text_primary" android:drawablePadding="14dp" android:textColor="@color/text_primary" android:textSize="15sp" android:focusable="true"/>
 </LinearLayout>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center_vertical">
@@ -24,67 +25,23 @@
 <ProgressBar android:id="@+id/todayBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="0dp" android:layout_weight="1" android:layout_height="12dp" android:progressDrawable="@drawable/bg_progress"/>
 <TextView android:id="@+id/todayCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textColor="@color/text_primary" android:textSize="13sp"/>
 </LinearLayout>
-<TextView style="@style/Serif" android:layout_marginTop="22dp" android:text="@string/upcoming_title" android:textSize="20sp"/>
+<View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="18dp" android:background="@color/stroke"/>
+<TextView style="@style/Serif" android:layout_marginTop="16dp" android:text="@string/upcoming_title" android:textSize="20sp"/>
 <TextView android:id="@+id/upcomingEmpty" style="@style/Body" android:text="@string/nothing_running"/>
 <LinearLayout android:id="@+id/upcomingList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<LinearLayout android:id="@+id/healthRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="52dp" android:gravity="center_vertical" android:background="@drawable/bg_card" android:paddingHorizontal="16dp">
+<View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+<LinearLayout android:id="@+id/healthRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="52dp" android:gravity="center_vertical" android:background="@drawable/bg_outline" android:paddingHorizontal="16dp">
 <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_pulse" android:tint="@color/primary" android:importantForAccessibility="no"/>
 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/system_health" android:textColor="@color/text_primary"/>
 <TextView android:id="@+id/healthValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold"/>
-</LinearLayout>
-<LinearLayout android:id="@+id/weekCard" style="@style/Card">
-<TextView style="@style/Section" android:text="@string/last_seven_days"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
-<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/homeSent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/primary" android:textSize="24sp" android:textStyle="bold"/>
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_sent" android:textColor="@color/text_muted" android:textSize="12sp"/>
-</LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/homeFailed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/error" android:textSize="24sp" android:textStyle="bold"/>
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_failed" android:textColor="@color/text_muted" android:textSize="12sp"/>
-</LinearLayout>
-<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
-<TextView android:id="@+id/homePlanned" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="24sp" android:textStyle="bold"/>
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_planned" android:textColor="@color/text_muted" android:textSize="12sp"/>
-</LinearLayout>
-</LinearLayout>
-</LinearLayout>
-<LinearLayout android:id="@+id/quickCard" style="@style/Card">
-<TextView style="@style/Section" android:text="@string/quick_actions"/>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
-<Button android:id="@+id/quickEmail" style="@style/Tile" android:drawableTop="@drawable/ic_mail" android:text="@string/quick_email"/>
-<Button android:id="@+id/quickMail" style="@style/Tile" android:drawableTop="@drawable/ic_person" android:text="@string/mail_account"/>
-</LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
-<Button android:id="@+id/quickSubscription" style="@style/Tile" android:drawableTop="@drawable/ic_plus" android:text="@string/quick_subscription"/>
-<Button android:id="@+id/quickQuiet" style="@style/Tile" android:drawableTop="@drawable/ic_pause" android:text="@string/quiet_days"/>
-</LinearLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
-<Button android:id="@+id/quickImport" style="@style/Tile" android:drawableTop="@drawable/ic_calendar" android:text="@string/quick_import"/>
-<Button android:id="@+id/quickBackup" style="@style/Tile" android:drawableTop="@drawable/ic_activity" android:text="@string/backup"/>
-</LinearLayout>
-</LinearLayout>
-<LinearLayout android:id="@+id/previewCard" style="@style/Card">
-<TextView style="@style/Section" android:text="@string/message_preview"/>
-<TextView android:id="@+id/previewText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="@color/text_primary" android:textSize="15sp"/>
-<TextView android:id="@+id/previewInfo" style="@style/Body"/>
-</LinearLayout>
-<LinearLayout android:id="@+id/renewalCard" style="@style/Card">
-<TextView style="@style/Section" android:text="@string/renewals_title"/>
-<LinearLayout android:id="@+id/renewalList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<TextView android:id="@+id/renewalInfo" style="@style/Body"/>
-</LinearLayout>
-<LinearLayout android:id="@+id/usageCard" style="@style/Card">
-<TextView style="@style/Section" android:text="@string/usage_title"/>
-<TextView android:id="@+id/usageText" style="@style/Body"/>
-<ProgressBar android:id="@+id/usageBar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:progressTint="@color/primary" android:progressBackgroundTint="@color/stroke"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
 <ScrollView android:id="@+id/pageSchedule" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
+<LinearLayout android:id="@+id/scheduleTop" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/monogram" android:textColor="@color/text_primary" android:textSize="26sp" android:fontFamily="serif" android:tag="serif" android:textStyle="italic" android:importantForAccessibility="no"/>
+<ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
 <ImageButton android:id="@+id/searchButton" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_search" android:tint="@color/text_primary" android:contentDescription="@string/search"/>
 <ImageButton android:id="@+id/filterButton" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more" android:tint="@color/text_primary" android:contentDescription="@string/filter"/>
@@ -92,15 +49,16 @@
 <TextView style="@style/Serif" android:layout_marginTop="16dp" android:text="@string/tab_schedule" android:textSize="34sp"/>
 <EditText android:id="@+id/searchInput" style="@style/Input" android:hint="@string/search_hint" android:inputType="text" android:importantForAutofill="no" android:visibility="gone"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
-<TextView android:id="@+id/monthLabel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:gravity="center_vertical" android:textColor="@color/text_primary" android:textSize="19sp" android:fontFamily="serif" android:tag="serif"/>
+<TextView android:id="@+id/monthLabel" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:gravity="center_vertical" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
 <ImageButton android:id="@+id/weekPrevious" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_back" android:tint="@color/text_primary" android:contentDescription="@string/previous_week"/>
 <ImageButton android:id="@+id/weekNext" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_chevron" android:tint="@color/text_primary" android:contentDescription="@string/next_week"/>
 </LinearLayout>
 <LinearLayout android:id="@+id/scheduleWeek" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal"/>
 <TextView android:id="@+id/emptyText" style="@style/Body" android:layout_marginTop="18dp"/>
 <LinearLayout android:id="@+id/reminderList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical"/>
-<TextView android:id="@+id/swipeHint" style="@style/Body" android:gravity="center" android:textSize="12sp" android:text="@string/swipe_hint"/>
-<Button android:id="@+id/addReminderButton2" style="@style/Primary" android:layout_marginTop="16dp" android:text="@string/new_reminder"/>
+<View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+<ImageView android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginHorizontal="-18dp" android:scaleType="fitXY" android:src="@drawable/wave" android:importantForAccessibility="no"/>
+</LinearLayout>
 <TextView style="@style/Section" android:layout_marginTop="28dp" android:text="@string/subscriptions_title"/>
 <TextView style="@style/Body" android:text="@string/subs_help"/>
 <TextView android:id="@+id/spendText" style="@style/Body" android:textColor="@color/primary" android:textStyle="bold" android:visibility="gone"/>
@@ -111,9 +69,11 @@
 </ScrollView>
 <ScrollView android:id="@+id/pageActivity" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical">
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/tab_activity" android:textColor="@color/text_primary" android:textSize="28sp" android:textStyle="bold"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical">
+<ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
 </LinearLayout>
+<TextView style="@style/PageTitle" android:text="@string/tab_activity"/>
 <TextView android:id="@+id/rangeButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:minHeight="44dp" android:gravity="center" android:background="@drawable/bg_badge" android:paddingHorizontal="18dp" android:textColor="@color/text_primary" android:textStyle="bold"/>
 <LinearLayout style="@style/Card">
 <TextView style="@style/Section" android:text="@string/delivery_overview"/>
@@ -137,7 +97,7 @@
 <TextView style="@style/Section" android:text="@string/insights_title"/>
 <TextView android:id="@+id/insightText" style="@style/Body"/>
 </LinearLayout>
-<TextView style="@style/Section" android:layout_marginTop="22dp" android:text="@string/recent_activity"/>
+<TextView style="@style/Section" android:layout_marginTop="24dp" android:textSize="22sp" android:text="@string/recent_activity"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
 <Button android:id="@+id/filterAll" style="@style/Filter" android:text="@string/filter_all"/>
 <Button android:id="@+id/filterSent" style="@style/Filter" android:text="@string/stat_sent"/>
@@ -153,7 +113,12 @@
 </ScrollView>
 <ScrollView android:id="@+id/pageSettings" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/tab_settings" android:textColor="@color/text_primary" android:textSize="28sp" android:textStyle="bold" /><LinearLayout style="@style/Card" >
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical">
+<ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
+</LinearLayout>
+<TextView style="@style/PageTitle" android:text="@string/tab_settings"/>
+<LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/readiness" /><TextView android:id="@+id/checkSms" style="@style/Body" android:minHeight="40dp" android:gravity="center_vertical"/><TextView android:id="@+id/checkAlarm" style="@style/Body" android:minHeight="40dp" android:gravity="center_vertical"/><TextView android:id="@+id/checkNotify" style="@style/Body" android:minHeight="40dp" android:gravity="center_vertical"/><TextView android:id="@+id/checkBattery" style="@style/Body" android:minHeight="40dp" android:gravity="center_vertical"/>
 </LinearLayout><LinearLayout style="@style/Card">
 <TextView style="@style/Section" android:text="@string/alerts_section"/>
@@ -161,26 +126,26 @@
 <TextView style="@style/Body" android:text="@string/delivery_check_help"/>
 <Switch android:id="@+id/weeklySwitch" style="@style/Toggle" android:text="@string/weekly_switch"/>
 </LinearLayout><LinearLayout style="@style/Card" >
-<TextView style="@style/Section" android:text="@string/language" /><Button android:id="@+id/languageButton" style="@style/Ghost" android:text="@string/language" /><TextView style="@style/Body" android:text="@string/language_help" />
+<TextView style="@style/Section" android:text="@string/language" /><Button android:id="@+id/languageButton" style="@style/Row" android:text="@string/language" /><TextView style="@style/Body" android:text="@string/language_help" />
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/sender_section"/>
-<Button android:id="@+id/ownerButton" style="@style/Ghost" android:text="@string/owner_name"/>
+<Button android:id="@+id/ownerButton" style="@style/Row" android:text="@string/owner_name"/>
 <Switch android:id="@+id/signSwitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/sign_messages" android:textColor="@color/text_primary" android:thumbTint="@color/switch_tint" android:trackTint="@color/switch_tint"/>
-<Button android:id="@+id/simDefaultButton" style="@style/Ghost" android:text="@string/sending_sim"/>
-<Button android:id="@+id/mailButton" style="@style/Ghost" android:text="@string/mail_account"/>
-<Button android:id="@+id/mailTestButton" style="@style/Ghost" android:text="@string/mail_test"/>
+<Button android:id="@+id/simDefaultButton" style="@style/Row" android:text="@string/sending_sim"/>
+<Button android:id="@+id/mailButton" style="@style/Row" android:text="@string/mail_account"/>
+<Button android:id="@+id/mailTestButton" style="@style/Row" android:text="@string/mail_test"/>
 </LinearLayout>
 <LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/safety"/>
 <Switch android:id="@+id/lockSwitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/app_lock" android:textColor="@color/text_primary" android:thumbTint="@color/switch_tint" android:trackTint="@color/switch_tint"/>
 <TextView android:id="@+id/limitText" style="@style/Body"/>
-<Button android:id="@+id/limitButton" style="@style/Ghost" android:text="@string/sms_limit"/>
-<Button android:id="@+id/quietButton" style="@style/Ghost" android:text="@string/quiet_days"/>
+<Button android:id="@+id/limitButton" style="@style/Row" android:text="@string/sms_limit"/>
+<Button android:id="@+id/quietButton" style="@style/Row" android:text="@string/quiet_days"/>
 </LinearLayout>
 <LinearLayout style="@style/Card" >
-<TextView style="@style/Section" android:text="@string/backup_section" /><Button android:id="@+id/backupButton" style="@style/Ghost" android:text="@string/backup" /><Button android:id="@+id/restoreButton" style="@style/Ghost" android:text="@string/restore" />
+<TextView style="@style/Section" android:text="@string/backup_section" /><Button android:id="@+id/backupButton" style="@style/Row" android:text="@string/backup" /><Button android:id="@+id/restoreButton" style="@style/Row" android:text="@string/restore" />
 </LinearLayout><LinearLayout style="@style/Card" >
-<TextView style="@style/Section" android:text="@string/app_update" /><TextView android:id="@+id/versionText" style="@style/Body"/><Button android:id="@+id/updateButton" style="@style/Ghost" android:text="@string/check_update" />
+<TextView style="@style/Section" android:text="@string/app_update" /><TextView android:id="@+id/versionText" style="@style/Body"/><Button android:id="@+id/updateButton" style="@style/Row" android:text="@string/check_update" />
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/how_it_works" /><TextView style="@style/Body" android:text="@string/settings_exact_alarm" /><TextView style="@style/Body" android:text="@string/settings_sms_permission" /><TextView style="@style/Body" android:text="@string/settings_local_mode" /><TextView style="@style/Body" android:text="@string/settings_duplicates" /><TextView style="@style/Body" android:text="@string/settings_tile" />
 </LinearLayout>
@@ -190,7 +155,8 @@
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
 <ImageButton android:id="@+id/detailBack" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_back" android:tint="@color/text_primary" android:contentDescription="@string/back" android:layout_marginStart="-12dp"/>
-<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
+<ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
+<TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
 <ImageButton android:id="@+id/detailMore" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_more" android:tint="@color/text_primary" android:contentDescription="@string/more_actions"/>
 </LinearLayout>
 <TextView style="@style/Serif" android:layout_marginTop="16dp" android:text="@string/reminder_detail" android:textSize="30sp"/>
@@ -202,19 +168,20 @@
 </LinearLayout>
 </LinearLayout>
 <LinearLayout android:id="@+id/journey" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="vertical"/>
-<TextView style="@style/Serif" android:layout_marginTop="22dp" android:text="@string/message_preview_title" android:textSize="20sp"/>
+<View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="18dp" android:background="@color/stroke"/>
+<TextView style="@style/Serif" android:layout_marginTop="18dp" android:text="@string/message_preview_title" android:textSize="20sp"/>
 <TextView android:id="@+id/detailMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:background="@drawable/bg_card" android:padding="18dp" android:textColor="@color/text_primary" android:textSize="15sp"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
-<Button android:id="@+id/detailToggle" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:paddingStart="44dp" android:paddingEnd="44dp" android:drawableTint="@color/text_primary"/>
+<Button android:id="@+id/detailToggle" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" />
 <Button android:id="@+id/detailEdit" style="@style/Outline" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:text="@string/edit"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
 </FrameLayout>
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="10dp" android:background="@drawable/bg_nav" android:gravity="center_vertical" android:orientation="horizontal" android:padding="6dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="6dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_nav" android:gravity="center_vertical" android:orientation="horizontal" android:padding="6dp">
 <Button android:id="@+id/tabHome" style="@style/Tab" android:drawableTop="@drawable/ic_home" android:text="@string/tab_home"/>
 <Button android:id="@+id/tabSchedule" style="@style/Tab" android:drawableTop="@drawable/ic_calendar" android:text="@string/tab_schedule"/>
-<ImageButton android:id="@+id/addReminderButton" android:layout_width="56dp" android:layout_height="56dp" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_fab" android:src="@drawable/ic_plus" android:tint="@color/on_primary" android:contentDescription="@string/new_reminder_heading"/>
+<ImageButton android:id="@+id/addReminderButton" android:layout_width="60dp" android:layout_height="60dp" android:layout_marginHorizontal="4dp" android:background="@drawable/bg_fab" android:src="@drawable/ic_plus" android:tint="@color/on_primary" android:contentDescription="@string/new_reminder_heading"/>
 <Button android:id="@+id/tabActivity" style="@style/Tab" android:drawableTop="@drawable/ic_activity" android:text="@string/tab_activity"/>
 <Button android:id="@+id/tabSettings" style="@style/Tab" android:drawableTop="@drawable/ic_settings" android:text="@string/tab_settings"/>
 </LinearLayout>

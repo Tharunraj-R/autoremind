@@ -3,6 +3,7 @@ package com.autoremind.gateway;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -33,6 +34,9 @@ final class WeekStrip {
             int dotStart = text.length() - 1;
             if (dot) text.setSpan(new ForegroundColorSpan(strip.getContext().getColor(R.color.primary)),
                     dotStart, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int number = name.length() + 1;
+            text.setSpan(new Fonts.Serif(), number, dotStart - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new RelativeSizeSpan(1.45f), number, dotStart - 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             TextView cell = new TextView(strip.getContext());
             cell.setText(text);
             cell.setGravity(Gravity.CENTER);

@@ -63,7 +63,6 @@ public final class MainActivity extends Activity {
         Gestures.press(findViewById(R.id.addReminderButton));
         showPage(state == null ? 0 : state.getInt("page"));
         Ui.click(this, R.id.addReminderButton, this::addReminder);
-        Ui.click(this, R.id.addReminderButton2, this::addReminder);
         Ui.click(this, R.id.importSubButton, this::pickSubscriptionFile);
         android.widget.Switch delivery = findViewById(R.id.deliverySwitch);
         delivery.setChecked(store.deliveryCheck());
@@ -368,6 +367,7 @@ public final class MainActivity extends Activity {
                 account.configured() ? account.address() : getString(R.string.not_set)));
         findViewById(R.id.mailTestButton).setVisibility(account.configured() ? View.VISIBLE : View.GONE);
         ((Button) findViewById(R.id.quietButton)).setText(getString(R.string.quiet_count, store.quietDays().size()));
+        Fonts.apply(findViewById(android.R.id.content));
     }
 
     void confirmMissed(int id) {

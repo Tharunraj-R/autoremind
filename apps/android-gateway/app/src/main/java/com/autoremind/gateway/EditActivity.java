@@ -218,17 +218,20 @@ public final class EditActivity extends Activity {
         ((TextView) findViewById(R.id.lengthText)).setText(draft.bySms
                 ? getString(R.string.length_info, message.length(), length == null ? 1 : length[0])
                 : getString(R.string.length_email, message.length()));
+        Ui.iconText(findViewById(R.id.whatsappChannel), R.drawable.ic_whatsapp, R.string.whatsapp);
+        Ui.iconText(findViewById(R.id.smsChannel), R.drawable.ic_chat, R.string.sms);
+        Ui.iconText(findViewById(R.id.emailChannel), R.drawable.ic_mail, R.string.email_channel);
         findViewById(R.id.smsChannel).setSelected(draft.bySms);
         findViewById(R.id.emailChannel).setSelected(byEmail);
         for (int id : new int[]{R.id.phoneRow, R.id.simButton, R.id.testRow}) findViewById(id).setVisibility(draft.bySms ? View.VISIBLE : View.GONE);
         if (!draft.bySms) findViewById(R.id.simSpinner).setVisibility(View.GONE);
         findViewById(R.id.emailInput).setVisibility(byEmail ? View.VISIBLE : View.GONE);
         findViewById(R.id.mailSetupButton).setVisibility(byEmail && !new MailAccount(this).configured() ? View.VISIBLE : View.GONE);
-        ((Button) findViewById(R.id.timeButton)).setText(getString(R.string.time_value, java.time.LocalTime.of(draft.hour, draft.minute)
-                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))));
+        ((Button) findViewById(R.id.timeButton)).setText(java.time.LocalTime.of(draft.hour, draft.minute)
+                .format(java.time.format.DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH)));
         int repeat = customDays ? R.string.custom : draft.days == Reminder.WEEKDAYS ? R.string.weekdays
                 : draft.days == Reminder.WEEKENDS ? R.string.weekends : R.string.daily;
-        ((Button) findViewById(R.id.repeatButton)).setText(getString(R.string.repeat_value, getString(repeat)));
+        ((Button) findViewById(R.id.repeatButton)).setText(repeat);
         findViewById(R.id.dayRow).setVisibility(customDays ? View.VISIBLE : View.GONE);
         ((Button) findViewById(R.id.safetyButton)).setText(getString(R.string.safety_value,
                 getString(draft.dryRun ? R.string.safety_dry : R.string.safety_live)));
@@ -241,6 +244,7 @@ public final class EditActivity extends Activity {
         for (int id : new int[]{R.id.nameInput, R.id.recipientInput, R.id.emailInput, R.id.contactButton, R.id.consentCheck, R.id.messageInput, R.id.variantsInput, R.id.maxSendsInput, R.id.presetButton,
                 R.id.smsChannel, R.id.emailChannel, R.id.timeButton, R.id.repeatButton, R.id.safetyButton, R.id.endDateButton, R.id.simButton, R.id.simSpinner}) lock(id);
         for (int id : DAY_IDS) lock(id);
+        Fonts.apply(findViewById(android.R.id.content));
     }
     /** SMS and Email switch independently, but one of them stays on. */
     private void toggleChannel(boolean sms) {

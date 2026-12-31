@@ -27,4 +27,25 @@ final class Ui {
         if (!r.consent) return R.string.need_consent;
         return 0;
     }
+
+    /** A button label with its icon beside it, centred together rather than pinned to the edge. */
+    static void iconText(android.widget.TextView view, int icon, int label) {
+        android.graphics.drawable.Drawable drawable = view.getContext().getDrawable(icon).mutate();
+        int size = Math.round(view.getTextSize() * 1.3f);
+        drawable.setBounds(0, 0, size, size);
+        drawable.setTint(view.getCurrentTextColor());
+        android.text.SpannableString text = new android.text.SpannableString("    " + view.getContext().getString(label));
+        text.setSpan(new android.text.style.ImageSpan(drawable) {
+            @Override public void draw(android.graphics.Canvas canvas, CharSequence t, int start, int end, float x,
+                                       int top, int y, int bottom, android.graphics.Paint paint) {
+                android.graphics.Paint.FontMetricsInt metrics = paint.getFontMetricsInt();
+                canvas.save();
+                canvas.translate(x, y + (metrics.ascent + metrics.descent - size) / 2f);
+                getDrawable().draw(canvas);
+                canvas.restore();
+            }
+        }, 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        view.setText(text);
+        view.setContentDescription(view.getContext().getString(label));
+    }
 }

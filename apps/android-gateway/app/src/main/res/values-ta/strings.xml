@@ -223,9 +223,7 @@
     <string name="weekdays">வார நாட்கள்</string>
     <string name="weekends">வார இறுதி</string>
     <string name="custom">தனிப்பயன்</string>
-    <string name="time_value">நேரம்:  %1$s  ⌄</string>
-    <string name="repeat_value">மீள்வு:  %1$s  ⌄</string>
-    <string name="safety_value">பாதுகாப்பு முறை:  %1$s  ⌄</string>
+    <string name="safety_value">பாதுகாப்பு முறை:  %1$s</string>
     <string name="safety_live">நேரடி</string>
     <string name="safety_dry">சோதனை ஓட்டம்</string>
     <string name="safety_help">நேரடி முறை குறித்த நேரத்தில் உண்மையான SMS அனுப்பும். சோதனை ஓட்டம் அட்டவணையைப் பின்பற்றி Activity-இல் பதிவு செய்யும்; SMS அல்லது மின்னஞ்சல் எதுவும் அனுப்பாது.</string>
@@ -301,4 +299,6 @@
     <string name="saved_not_started">சேமிக்கப்பட்டது. இயக்க Start-ஐ அழுத்துங்கள்.</string>
     <string name="status_sent">அனுப்பப்பட்டது</string>
     <string name="preview_to">பெறுநர் %1$s</string>
+    <string name="dry_title">சோதனை ஓட்டம் (பாதுகாப்பு)</string>
+    <string name="dry_hint">அட்டவணை ஓடும், எதுவும் அனுப்பாது</string>
 </resources>

@@ -4,32 +4,39 @@
 <TextView style="@style/Serif" android:layout_marginTop="14dp" android:text="@string/new_reminder_heading" android:textSize="24sp"/>
 <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="@string/channel"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
-<TextView android:id="@+id/sheetSms" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_chat" android:drawableTint="@color/text_primary" android:drawablePadding="6dp" android:paddingHorizontal="8dp" android:gravity="center_vertical" android:text="@string/sms" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true"/>
-<TextView android:id="@+id/sheetMail" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_mail" android:drawableTint="@color/text_primary" android:drawablePadding="6dp" android:paddingHorizontal="8dp" android:gravity="center_vertical" android:text="@string/email_channel" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true"/>
-<TextView android:id="@+id/sheetWhatsapp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:drawableStart="@drawable/ic_whatsapp" android:drawableTint="@color/text_primary" android:drawablePadding="6dp" android:paddingHorizontal="8dp" android:gravity="center_vertical" android:text="@string/whatsapp" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true" android:alpha="0.45"/>
+<TextView android:id="@+id/sheetWhatsapp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:paddingHorizontal="8dp" android:gravity="center" android:text="@string/whatsapp" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true" android:alpha="0.45"/>
+<TextView android:id="@+id/sheetSms" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:paddingHorizontal="8dp" android:gravity="center" android:text="@string/sms" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true"/>
+<TextView android:id="@+id/sheetMail" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/bg_channel" android:paddingHorizontal="8dp" android:gravity="center" android:text="@string/email_channel" android:textColor="@color/text_primary" android:textSize="13sp" android:focusable="true"/>
 </LinearLayout>
 <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="@string/recipient"/>
-<EditText android:id="@+id/sheetName" style="@style/Input" android:hint="@string/name_hint" android:inputType="textCapWords" android:maxLength="30" android:importantForAutofill="no"/>
 <LinearLayout android:id="@+id/sheetPhoneRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_input" android:gravity="center_vertical">
 <EditText android:id="@+id/sheetPhone" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:background="@null" android:drawableStart="@drawable/ic_person" android:drawablePadding="12dp" android:paddingHorizontal="14dp" android:hint="@string/recipient_hint" android:inputType="phone" android:autofillHints="phone" android:textColor="@color/text_primary" android:textColorHint="@color/text_muted" android:textSize="15sp"/>
 <ImageButton android:id="@+id/sheetContact" android:layout_width="52dp" android:layout_height="52dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:src="@drawable/ic_person_add" android:contentDescription="@string/pick_contact"/>
 </LinearLayout>
+<EditText android:id="@+id/sheetName" style="@style/Input" android:hint="@string/name_hint" android:inputType="textCapWords" android:maxLength="30" android:importantForAutofill="no"/>
 <EditText android:id="@+id/sheetEmail" style="@style/Input" android:hint="@string/email_hint" android:inputType="textEmailAddress" android:importantForAutofill="no"/>
 <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="@string/message"/>
 <EditText android:id="@+id/sheetMessage" style="@style/Input" android:gravity="top" android:hint="@string/message_hint" android:inputType="textCapSentences|textMultiLine" android:minLines="2" android:importantForAutofill="no"/>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:orientation="vertical">
 <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="@string/time_label"/>
-<Button android:id="@+id/sheetTime" style="@style/PickRow" android:layout_marginTop="8dp" android:drawableStart="@drawable/ic_clock" android:drawableTint="@color/text_primary" android:drawablePadding="10dp"/>
+<Button android:id="@+id/sheetTime" style="@style/PickRow" android:layout_marginTop="8dp" android:drawableStart="@drawable/ic_clock" android:drawableEnd="@drawable/ic_expand" android:drawableTint="@color/text_primary" android:drawablePadding="10dp"/>
 </LinearLayout>
 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
 <TextView style="@style/Label" android:layout_marginTop="12dp" android:text="@string/repeat_label"/>
-<Button android:id="@+id/sheetRepeat" style="@style/PickRow" android:layout_marginTop="8dp" android:drawableStart="@drawable/ic_calendar" android:drawableTint="@color/text_primary" android:drawablePadding="10dp"/>
+<Button android:id="@+id/sheetRepeat" style="@style/PickRow" android:layout_marginTop="8dp" android:drawableStart="@drawable/ic_repeat" android:drawableEnd="@drawable/ic_expand" android:drawableTint="@color/text_primary" android:drawablePadding="10dp"/>
 </LinearLayout>
 </LinearLayout>
-<Switch android:id="@+id/sheetDry" style="@style/Toggle" android:layout_marginTop="12dp" android:text="@string/dry_switch"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical">
+<ImageView android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_shield" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dry_title" android:textColor="@color/text_primary" android:textSize="15sp" android:labelFor="@+id/sheetDry"/>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dry_hint" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+<Switch android:id="@+id/sheetDry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:thumbTint="@color/switch_tint" android:trackTint="@color/switch_tint" android:contentDescription="@string/dry_title"/>
+</LinearLayout>
 <CheckBox android:id="@+id/sheetConsent" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:buttonTint="@color/primary" android:text="@string/consent_confirmation" android:textColor="@color/text_primary"/>
-<Button android:id="@+id/sheetSave" style="@style/Primary" android:text="@string/save_reminder"/>
-<Button android:id="@+id/sheetMore" style="@style/Ghost" android:text="@string/more_options"/>
+<Button android:id="@+id/sheetSave" style="@style/Primary" android:text="@string/save_reminder" android:minHeight="56dp" android:textSize="17sp"/>
+<Button android:id="@+id/sheetMore" style="@style/Ghost" android:background="?android:attr/selectableItemBackground" android:text="@string/more_options"/>
 </LinearLayout>
 </ScrollView>

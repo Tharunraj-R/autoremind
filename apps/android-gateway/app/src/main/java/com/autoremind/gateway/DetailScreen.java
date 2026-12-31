@@ -69,8 +69,8 @@ final class DetailScreen {
         ((TextView) app.findViewById(R.id.detailMessage)).setText(store.sign(MessageTemplate.render(
                 r.messageFor(r.sentCount), next == null ? today : next.toLocalDate(), r.endDate)));
         TextView toggle = app.findViewById(R.id.detailToggle);
-        toggle.setText(active ? R.string.pause : R.string.start);
-        toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(active ? R.drawable.ic_pause : R.drawable.ic_bolt, 0, 0, 0);
+        Ui.iconText(toggle, active ? R.drawable.ic_pause : R.drawable.ic_bolt, active ? R.string.pause : R.string.start);
+        Ui.iconText(app.findViewById(R.id.detailEdit), R.drawable.ic_edit, R.string.edit);
         toggle.setOnClickListener(v -> {
             Reminder latest = store.get(id);
             if (latest == null) return;
@@ -82,7 +82,9 @@ final class DetailScreen {
         View row = app.getLayoutInflater().inflate(R.layout.row_step, parent, false);
         ((TextView) row.findViewById(R.id.stepTitle)).setText(title);
         ((TextView) row.findViewById(R.id.stepDetail)).setText(detail);
-        row.findViewById(R.id.stepDot).getBackground().mutate().setTint(app.getColor(color));
+        View dot = row.findViewById(R.id.stepDot);
+        if (last && done && color == R.color.primary) dot.setBackgroundResource(R.drawable.ic_check_dot);
+        else dot.getBackground().mutate().setTint(app.getColor(color));
         row.findViewById(R.id.stepLine).setVisibility(last ? View.GONE : View.VISIBLE);
         row.setAlpha(done ? 1f : 0.6f);
         Fonts.apply(row);

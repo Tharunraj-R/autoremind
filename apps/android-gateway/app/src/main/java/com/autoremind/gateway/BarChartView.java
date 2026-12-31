@@ -34,6 +34,7 @@ public final class BarChartView extends View {
         int highest = 1;
         for (int value : values) highest = Math.max(highest, value);
         paint.setTextSize(text);
+        paint.setTypeface(Fonts.plain());
         paint.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < values.length; i++) {
             float x = column * i + column / 2;

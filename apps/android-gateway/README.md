@@ -1,10 +1,10 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.3.0` and version code `50300`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.4.0` and version code `50400`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
-- **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress and up to three upcoming sends. Further down: System Health, last seven days, quick actions, the exact next message, upcoming renewals and SMS used this month.
+- **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress, up to three upcoming or stopped reminders and System Health.
 - **Schedule:** pick a day in the week strip or the month label to see that day's sends on a timeline, with search and an All/Running/Stopped filter. Tap a row for details, swipe right to edit, or swipe left to pause or delete. Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
 - **Reminder Detail:** the Scheduled, Sent and Delivered steps, the message, Start or Pause, and Edit. Its ⋮ menu has Skip next, Mark as done, Duplicate (message and plan only; the number and consent are entered fresh) and Delete.
 - **New reminder:** the centre **+** opens a sheet for an SMS or email reminder with a consent box. Saving does not start it. **More options** opens the full editor.

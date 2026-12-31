@@ -20,6 +20,7 @@ final class TimelineRow {
         ((ImageView) row.findViewById(R.id.scheduleIcon)).setImageResource(r.bySms ? R.drawable.ic_chat : R.drawable.ic_mail);
         ((TextView) row.findViewById(R.id.scheduleTitle)).setText(r.title());
         ((TextView) row.findViewById(R.id.scheduleTo)).setText(detail);
+        ((ImageView) row.findViewById(R.id.scheduleIcon)).setColorFilter(app.getColor(r.bySms ? R.color.text_primary : R.color.primary));
         row.findViewById(R.id.scheduleDot).getBackground().mutate().setTint(app.getColor(dotColor));
         row.findViewById(R.id.lineTop).setVisibility(first ? View.INVISIBLE : View.VISIBLE);
         row.findViewById(R.id.lineBottom).setVisibility(last ? View.INVISIBLE : View.VISIBLE);

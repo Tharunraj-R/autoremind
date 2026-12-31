@@ -37,6 +37,10 @@ final class ScheduleScreen {
             picker.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
             picker.show();
         });
+        View top = app.findViewById(R.id.scheduleTop);
+        app.findViewById(R.id.pageSchedule).addOnLayoutChangeListener((page, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != top.getMinimumHeight()) top.post(() -> top.setMinimumHeight(b - t));
+        });
         EditText input = app.findViewById(R.id.searchInput);
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -80,7 +84,7 @@ final class ScheduleScreen {
         List<Plan.Slot> slots = Plan.between(matching, Instant.now(), start, start.plusDays(6), store.quietDays(), store::reservedDate);
 
         ((TextView) app.findViewById(R.id.monthLabel)).setText(
-                selected.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())));
+                selected.format(DateTimeFormatter.ofPattern(selected.getYear() == today.getYear() ? "MMMM" : "MMMM yyyy", Locale.getDefault())));
         View previous = app.findViewById(R.id.weekPrevious);
         previous.setVisibility(start.isAfter(today) ? View.VISIBLE : View.INVISIBLE);
         Set<LocalDate> marked = new HashSet<>();
@@ -108,7 +112,7 @@ final class ScheduleScreen {
         TextView empty = app.findViewById(R.id.emptyText);
         empty.setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         empty.setText(all.isEmpty() ? R.string.no_reminders : matching.isEmpty() ? R.string.no_match : R.string.nothing_today);
-        app.findViewById(R.id.swipeHint).setVisibility(matching.isEmpty() ? View.GONE : View.VISIBLE);
+        Fonts.apply(app.findViewById(R.id.pageSchedule));
     }
 
     private View row(LinearLayout parent, Reminder r, int hour, int minute, LocalDate today, boolean first, boolean last) {
@@ -121,6 +125,10 @@ final class ScheduleScreen {
         View row = TimelineRow.create(app, parent, r, hour, minute, detail,
                 !active ? R.color.text_muted : store.paused() ? R.color.warning : R.color.primary, first, last);
         Gestures.swipe(row.findViewById(R.id.scheduleMain), () -> app.openDetail(r.id), () -> app.edit(r.id), () -> app.swipedAway(r.id));
+        View main = row.findViewById(R.id.scheduleMain);
+        main.setBackgroundResource(last ? 0 : R.drawable.bg_row_divider);
+        float density = app.getResources().getDisplayMetrics().density;
+        ((android.view.ViewGroup) main).getChildAt(0).getLayoutParams().height = Math.round(94 * density);
         View late = row.findViewById(R.id.scheduleSendMissed);
         boolean missed = active && !store.paused() && today.equals(r.missedDate) && !DailyReservation.used(today, store.reservedDate(r));
         late.setVisibility(missed ? View.VISIBLE : View.GONE);
