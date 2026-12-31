@@ -1,6 +1,6 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `4.0.0` and version code `40000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `4.1.0` and version code `40100`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
@@ -9,6 +9,7 @@ The Android app keeps application ID `com.autoremind.gateway`, uses version name
 - **Activity:** one row per send with Sent, Pending, Delivered or Failed, grouped by day, with filters.
 - **Settings:** readiness checklist, English or Tamil (Android 13+), backup and restore, and updates. A backup file is not encrypted; restored reminders come back stopped and need consent again.
 - **Editor:** name, number and consent, message, time, repeat days, end date, SIM and test mode. SMS only; the WhatsApp option is shown as unavailable.
+- **Safety and extras:** optional app lock (phone screen lock), monthly SMS limit, subscription spend totals, tap an Activity row for details, and **Email this message**, which opens your mail app for you to send.
 - **Outside the app:** home screen countdown widget, Quick Settings pause tile, and notifications for sent and failed reminders.
 
 Up to 10 reminders, each with its own consent. A number receives at most one scheduled SMS per day, even if several reminders use it. Changing a number clears its consent. Write `{days}` to count down to the end date.

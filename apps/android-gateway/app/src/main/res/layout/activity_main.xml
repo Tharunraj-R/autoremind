@@ -43,6 +43,7 @@
 <Button android:id="@+id/addReminderButton2" style="@style/Primary" android:text="@string/new_reminder" />
 <TextView style="@style/Section" android:text="@string/subscriptions_title" android:layout_marginTop="28dp"/>
 <TextView style="@style/Body" android:text="@string/subs_help" />
+<TextView android:id="@+id/spendText" style="@style/Body" android:textColor="@color/primary" android:textStyle="bold" android:visibility="gone"/>
 <LinearLayout android:id="@+id/subList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
 <Button android:id="@+id/addSubButton" style="@style/Ghost" android:text="@string/add_subscription" />
 </LinearLayout>
@@ -65,6 +66,12 @@
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/language" /><Button android:id="@+id/languageButton" style="@style/Ghost" android:text="@string/language" /><TextView style="@style/Body" android:text="@string/language_help" />
 </LinearLayout><LinearLayout style="@style/Card" >
+<TextView style="@style/Section" android:text="@string/safety"/>
+<Switch android:id="@+id/lockSwitch" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/app_lock" android:textColor="@color/text_primary" android:thumbTint="@color/switch_tint" android:trackTint="@color/switch_tint"/>
+<TextView android:id="@+id/limitText" style="@style/Body"/>
+<Button android:id="@+id/limitButton" style="@style/Ghost" android:text="@string/sms_limit"/>
+</LinearLayout>
+<LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/backup_section" /><Button android:id="@+id/backupButton" style="@style/Ghost" android:text="@string/backup" /><Button android:id="@+id/restoreButton" style="@style/Ghost" android:text="@string/restore" />
 </LinearLayout><LinearLayout style="@style/Card" >
 <TextView style="@style/Section" android:text="@string/app_update" /><TextView android:id="@+id/versionText" style="@style/Body"/><Button android:id="@+id/updateButton" style="@style/Ghost" android:text="@string/check_update" />

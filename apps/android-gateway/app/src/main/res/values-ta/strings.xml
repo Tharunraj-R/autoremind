@@ -171,4 +171,18 @@
     <string name="save_reminder">நினைவூட்டலைச் சேமி</string>
     <string name="save_start">சேமித்துத் தொடங்கு</string>
     <string name="new_reminder_heading">புதிய நினைவூட்டல்</string>
+    <string name="safety">பாதுகாப்பு</string>
+    <string name="app_lock">திரைப் பூட்டால் செயலியைப் பூட்டு</string>
+    <string name="lock_needs_screen_lock">முதலில் ஃபோனில் திரைப் பூட்டை அமைக்கவும்.</string>
+    <string name="unlock_prompt">நினைவூட்டல்களை நிர்வகிக்கத் திறக்கவும்</string>
+    <string name="sms_limit">மாத SMS வரம்பு</string>
+    <string name="limit_hint">SMS எண்ணிக்கை; வரம்பு வேண்டாமெனில் காலியாக விடவும்</string>
+    <string name="limit_used">இம்மாதம் %2$d-இல் %1$d SMS பயன்பட்டது.</string>
+    <string name="limit_none">வரம்பு இல்லை. இம்மாதம் %1$d SMS பயன்பட்டது.</string>
+    <string name="limit_reached">மாத SMS வரம்பு எட்டியது. எதுவும் அனுப்பப்படவில்லை.</string>
+    <string name="email_message">இந்தச் செய்தியை மின்னஞ்சல் செய்</string>
+    <string name="email_subject">நினைவூட்டல்</string>
+    <string name="no_mail_app">மின்னஞ்சல் செயலி இல்லை.</string>
+    <string name="spend">சந்தாக்கள்: மாதம் %1$s · ஆண்டுக்கு %2$s</string>
+    <string name="current_message">தற்போதைய செய்தி:</string>
 </resources>

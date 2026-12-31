@@ -173,4 +173,18 @@
     <string name="save_reminder">Save reminder</string>
     <string name="save_start">Save and start</string>
     <string name="new_reminder_heading">New reminder</string>
+    <string name="safety">SAFETY</string>
+    <string name="app_lock">Lock app with screen lock</string>
+    <string name="lock_needs_screen_lock">Set a screen lock on your phone first.</string>
+    <string name="unlock_prompt">Unlock to manage reminders</string>
+    <string name="sms_limit">Monthly SMS limit</string>
+    <string name="limit_hint">Number of SMS, or empty for no limit</string>
+    <string name="limit_used">%1$d of %2$d SMS used this month.</string>
+    <string name="limit_none">No limit set. %1$d SMS used this month.</string>
+    <string name="limit_reached">Monthly SMS limit reached. Nothing was sent.</string>
+    <string name="email_message">Email this message</string>
+    <string name="email_subject">Reminder</string>
+    <string name="no_mail_app">No mail app found.</string>
+    <string name="spend">Subscriptions: %1$s a month · %2$s a year</string>
+    <string name="current_message">Current message:</string>
 </resources>

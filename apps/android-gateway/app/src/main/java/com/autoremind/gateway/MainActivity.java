@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52;
+    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52, UNLOCK = 53;
     private static final int[] PAGES = {R.id.pageHome, R.id.pageSchedule, R.id.pageActivity, R.id.pageSettings};
     private static final int[] TABS = {R.id.tabHome, R.id.tabSchedule, R.id.tabActivity, R.id.tabSettings};
     private ReminderStore store;
@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
     private ZonedDateTime soonest;
     private Reminder soonestReminder;
     private int filter;
+    private boolean unlocking;
     private final Handler ticker = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -67,6 +68,18 @@ public final class MainActivity extends Activity {
         Ui.click(this, R.id.settingsIcon, () -> showPage(3));
         Ui.click(this, R.id.viewSchedule, () -> showPage(1));
         Ui.click(this, R.id.attention, () -> showPage(3));
+        Ui.click(this, R.id.limitButton, this::editSmsLimit);
+        android.widget.Switch lock = findViewById(R.id.lockSwitch);
+        lock.setChecked(store.lockEnabled());
+        lock.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && !getSystemService(android.app.KeyguardManager.class).isDeviceSecure()) {
+                button.setChecked(false);
+                Ui.toast(this, R.string.lock_needs_screen_lock);
+                return;
+            }
+            store.setLockEnabled(checked);
+            if (checked) AppLock.unlocked();
+        });
         for (int i = 0; i < FILTERS.length; i++) { int which = i; Ui.click(this, FILTERS[i], () -> { filter = which; showActivity(); }); }
         Ui.click(this, R.id.pauseButton, () -> {
             store.setPaused(!store.paused());
@@ -94,11 +107,53 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        requireUnlock();
         // A force stop cancels alarms without telling the app, so restore them whenever it is opened.
         ReminderScheduler.syncAll(this, false);
         refresh();
         ticker.post(tick);
     }
+    @Override protected void onStart() { super.onStart(); AppLock.onStart(); }
+    @Override protected void onStop() { AppLock.onStop(); super.onStop(); }
+
+    /** Hides the screen until the phone's own lock check succeeds. */
+    @SuppressWarnings("deprecation") // Works from API 26 and offers fingerprint where set up.
+    private void requireUnlock() {
+        boolean required = AppLock.required(this);
+        findViewById(android.R.id.content).setVisibility(required ? View.INVISIBLE : View.VISIBLE);
+        if (!required || unlocking) return;
+        Intent check = getSystemService(android.app.KeyguardManager.class)
+                .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.unlock_prompt));
+        if (check == null) return;
+        unlocking = true;
+        startActivityForResult(check, UNLOCK);
+    }
+
+    private void editSmsLimit() {
+        EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
+        input.setHint(R.string.limit_hint);
+        if (store.smsLimit() > 0) input.setText(String.valueOf(store.smsLimit()));
+        new AlertDialog.Builder(this).setTitle(R.string.sms_limit).setView(input).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String text = input.getText().toString();
+                    store.setSmsLimit(text.isEmpty() ? 0 : Integer.parseInt(text));
+                    refresh();
+                }).show();
+    }
+
+    private void showEvent(ActivityLog.Entry entry, String title) {
+        StringBuilder text = new StringBuilder(entry.date).append("\n\n").append(String.join("\n", entry.events));
+        for (Reminder r : store.all()) {
+            if (r.title().equals(entry.label)) {
+                text.append("\n\n").append(getString(R.string.current_message)).append('\n').append(r.message);
+                break;
+            }
+        }
+        new AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton(android.R.string.ok, null).show();
+    }
+
     @Override protected void onPause() { ticker.removeCallbacks(tick); super.onPause(); }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
@@ -214,6 +269,14 @@ public final class MainActivity extends Activity {
 
         showSubscriptions();
         showActivity();
+        java.math.BigDecimal monthly = java.math.BigDecimal.ZERO;
+        for (Subscription s : store.subscriptions()) monthly = monthly.add(s.monthlyCost());
+        TextView spend = findViewById(R.id.spendText);
+        spend.setVisibility(monthly.signum() > 0 ? View.VISIBLE : View.GONE);
+        spend.setText(getString(R.string.spend, monthly.toPlainString(), monthly.multiply(java.math.BigDecimal.valueOf(12)).toPlainString()));
+        ((TextView) findViewById(R.id.limitText)).setText(store.smsLimit() > 0
+                ? getString(R.string.limit_used, store.smsUsedThisMonth(), store.smsLimit())
+                : getString(R.string.limit_none, store.smsUsedThisMonth()));
     }
 
     private View card(Reminder r, boolean active, ZonedDateTime due, LocalDate today, LinearLayout parent) {
@@ -380,6 +443,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == UNLOCK) {
+            unlocking = false;
+            if (resultCode == RESULT_OK) AppLock.unlocked();
+            else finish();
+            return;
+        }
         if (resultCode != RESULT_OK || data == null) return;
         if (requestCode == EDIT) {
             Reminder saved = store.get(data.getIntExtra(ReminderScheduler.EXTRA_ID, 0));
@@ -453,6 +522,8 @@ public final class MainActivity extends Activity {
             else if (status == ActivityLog.Status.FAILED) badge(badge, getString(R.string.status_failed), R.color.error);
             else if (status == ActivityLog.Status.PENDING) badge(badge, getString(R.string.status_pending), R.color.warning);
             else badge(badge, getString(status == ActivityLog.Status.DELIVERED ? R.string.status_delivered : R.string.status_sent), R.color.primary);
+            String title = ((TextView) row.findViewById(R.id.rowTitle)).getText().toString();
+            row.setOnClickListener(v -> showEvent(entry, title));
             day.addView(row);
         }
         findViewById(R.id.activityEmpty).setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);

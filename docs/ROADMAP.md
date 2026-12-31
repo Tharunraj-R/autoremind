@@ -19,6 +19,11 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Contact picker, backup and restore, and SMS reminders created from a subscription.
 
+## Added in 4.x
+
+- Green dashboard design with Schedule and Activity screens.
+- App lock, monthly SMS limit, subscription spend summary, Activity details and email hand-off.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

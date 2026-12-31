@@ -1,5 +1,7 @@
 package com.autoremind.gateway;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import org.json.JSONException;
@@ -27,6 +29,13 @@ public final class Subscription {
     public boolean due(LocalDate today) {
         long left = daysLeft(today);
         return left >= 0 && left <= notifyDays;
+    }
+
+    /** The amount as a monthly figure; zero for one-off items or an amount without a number. */
+    public BigDecimal monthlyCost() {
+        java.util.regex.Matcher number = java.util.regex.Pattern.compile("\\d+(\\.\\d+)?").matcher(amount.replace(",", ""));
+        if (cycleMonths <= 0 || !number.find()) return BigDecimal.ZERO;
+        return new BigDecimal(number.group()).divide(BigDecimal.valueOf(cycleMonths), 2, RoundingMode.HALF_UP);
     }
 
     public JSONObject toJson() {

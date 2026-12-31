@@ -258,4 +258,20 @@ public class CoreLogicTest {
         assertEquals("", rows.get(0).label);
         assertEquals("Ravi", rows.get(1).label);
     }
+    @Test public void monthlyLimitCountsEveryPart() {
+        assertTrue(SmsBudget.allows(0, 500, 3));
+        assertTrue(SmsBudget.allows(10, 8, 2));
+        assertFalse(SmsBudget.allows(10, 9, 2));
+    }
+    @Test public void subscriptionCostIsNormalisedToAMonth() {
+        Subscription s = new Subscription();
+        s.amount = "Rs 1,200"; s.cycleMonths = 12;
+        assertEquals("100.00", s.monthlyCost().toPlainString());
+        s.amount = "199"; s.cycleMonths = 1;
+        assertEquals("199.00", s.monthlyCost().toPlainString());
+        s.cycleMonths = 0;
+        assertEquals(0, s.monthlyCost().signum());
+        s.cycleMonths = 1; s.amount = "free";
+        assertEquals(0, s.monthlyCost().signum());
+    }
 }

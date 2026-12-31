@@ -13,8 +13,11 @@ public final class ActivityLog {
     public static final class Entry {
         public final String date, time, label, detail;
         public Status status;
+        /** Every stored report for this row, newest first. */
+        public final List<String> events = new ArrayList<>();
         private Entry(String date, String time, String label, Status status, String detail) {
             this.date = date; this.time = time; this.label = label; this.status = status; this.detail = detail;
+            events.add(time + "  " + detail);
         }
     }
     private ActivityLog() { }
@@ -42,8 +45,9 @@ public final class ActivityLog {
                 known = new Entry(date, time, label, status, state);
                 sends.put(key, known);
                 result.add(known);
-            } else if (status.ordinal() > known.status.ordinal()) {
-                known.status = status;
+            } else {
+                known.events.add(time + "  " + state);
+                if (status.ordinal() > known.status.ordinal()) known.status = status;
             }
         }
         return result;

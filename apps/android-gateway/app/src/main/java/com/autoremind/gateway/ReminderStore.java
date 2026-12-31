@@ -143,6 +143,14 @@ public final class ReminderStore {
         prefs.edit().putString("subscriptions", json.toString()).commit();
     }
 
+    public boolean lockEnabled() { return prefs.getBoolean("app_lock", false); }
+    public void setLockEnabled(boolean value) { prefs.edit().putBoolean("app_lock", value).commit(); }
+    public int smsLimit() { return prefs.getInt("sms_limit", 0); }
+    public void setSmsLimit(int limit) { prefs.edit().putInt("sms_limit", limit).commit(); }
+    public int smsUsedThisMonth() { return prefs.getInt(monthKey(), 0); }
+    public void addSmsUsed(int parts) { prefs.edit().putInt(monthKey(), smsUsedThisMonth() + parts).commit(); }
+    private static String monthKey() { return "sms_" + java.time.YearMonth.now(Scheduling.INDIA); }
+
     public Backup backup() {
         Backup backup = new Backup();
         backup.reminders.addAll(all());

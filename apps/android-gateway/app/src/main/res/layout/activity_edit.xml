@@ -23,6 +23,7 @@
 <EditText android:id="@+id/messageInput" style="@style/Input" android:gravity="top" android:hint="@string/message_hint" android:inputType="textCapSentences|textMultiLine" android:minLines="4" android:importantForAutofill="no"/>
 <TextView android:id="@+id/lengthText" style="@style/Body" android:gravity="end"/>
 <Button android:id="@+id/presetButton" style="@style/Ghost" android:text="@string/use_template" />
+<Button android:id="@+id/emailButton" style="@style/Ghost" android:text="@string/email_message"/>
 <TextView style="@style/Label" android:text="@string/scheduled_time" />
 <Button android:id="@+id/timeButton" style="@style/Ghost" android:text="@string/app_name" android:drawableStart="@drawable/ic_clock" android:drawablePadding="12dp" android:paddingHorizontal="16dp" android:gravity="start|center_vertical"/>
 <TextView style="@style/Label" android:text="@string/repeat" />

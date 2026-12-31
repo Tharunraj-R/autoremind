@@ -20,6 +20,9 @@ public final class ReminderReceiver extends BroadcastReceiver {
         LocalDate today = LocalDate.now(Scheduling.INDIA);
         if (!Scheduling.isSendDay(today, r.days, r.endDate, r.skipDate)) {
             store.addResult(r.title(), "Skipped: today is not a send day in your plan");
+        } else if (!SmsBudget.allows(store.smsLimit(), store.smsUsedThisMonth(), SmsBudget.parts(MessageTemplate.render(r.message, today, r.endDate)))) {
+            store.addResult(r.title(), "Skipped: monthly SMS limit reached");
+            Notifications.failure(context, r, context.getString(R.string.limit_reached));
         } else if (!store.reserveToday(r.phone)) {
             store.addResult(r.title(), "Skipped: already attempted for this number today; no duplicate sent");
         } else {
@@ -33,8 +36,10 @@ public final class ReminderReceiver extends BroadcastReceiver {
 
     private static void send(Context context, ReminderStore store, Reminder r, LocalDate today) {
         boolean permission = ReminderScheduler.canSend(context);
+        String message = MessageTemplate.render(r.message, today, r.endDate);
+        if (permission) store.addSmsUsed(SmsBudget.parts(message));
         SmsAttempt.send(new AndroidSmsTransport(context, r.id), permission, r.consent, r.phone,
-                MessageTemplate.render(r.message, today, r.endDate), r.sim < 0 ? null : r.sim, new SmsTransport.Callback() {
+                message, r.sim < 0 ? null : r.sim, new SmsTransport.Callback() {
             @Override public void onSubmitted() { store.addResult(r.title(), "Handed to Android SMS API"); }
             @Override public void onFailure(String safeReason) {
                 store.addResult(r.title(), "Failed: " + safeReason);

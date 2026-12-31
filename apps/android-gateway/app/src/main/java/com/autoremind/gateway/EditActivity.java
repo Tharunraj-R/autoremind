@@ -79,6 +79,7 @@ public final class EditActivity extends Activity {
         Ui.click(this, R.id.contactButton, this::pickContact);
         Ui.click(this, R.id.endDateButton, this::pickEndDate);
         Ui.click(this, R.id.presetButton, this::pickTemplate);
+        Ui.click(this, R.id.emailButton, this::email);
         Ui.click(this, R.id.simButton, () -> {
             if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, PHONE_PERMISSION);
@@ -203,6 +204,28 @@ public final class EditActivity extends Activity {
         new AlertDialog.Builder(this).setTitle(R.string.templates_title).setItems(templates, (d, which) -> message.setText(templates[which])).show();
     }
 
+    /** Opens the mail app with the text filled in; the user picks the address and taps Send. */
+    private void email() {
+        read();
+        if (draft.message.isEmpty()) { Ui.toast(this, R.string.need_message); return; }
+        Intent mail = new Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.email_subject))
+                .putExtra(Intent.EXTRA_TEXT, MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate));
+        try {
+            startActivity(mail);
+        } catch (ActivityNotFoundException none) {
+            Ui.toast(this, R.string.no_mail_app);
+        }
+    }
+
+    @Override protected void onStart() { super.onStart(); AppLock.onStart(); }
+    @Override protected void onStop() { AppLock.onStop(); super.onStop(); }
+    @Override protected void onResume() {
+        super.onResume();
+        // The main screen underneath asks for the screen lock.
+        if (AppLock.required(this)) finish();
+    }
+
     private void confirmTest() {
         read();
         int problem = Ui.contentProblem(draft);
@@ -214,6 +237,8 @@ public final class EditActivity extends Activity {
         if (!ReminderScheduler.canSend(this)) { requestPermissions(new String[]{Manifest.permission.SEND_SMS}, SMS_PERMISSION); return; }
         String label = draft.title() + " (test)";
         String text = MessageTemplate.render(draft.message, LocalDate.now(Scheduling.INDIA), draft.endDate);
+        if (!SmsBudget.allows(store.smsLimit(), store.smsUsedThisMonth(), SmsBudget.parts(text))) { Ui.toast(this, R.string.limit_reached); return; }
+        store.addSmsUsed(SmsBudget.parts(text));
         SmsAttempt.send(new AndroidSmsTransport(this, label), true, draft.consent, draft.phone, text, draft.sim < 0 ? null : draft.sim,
                 new SmsTransport.Callback() {
                     @Override public void onSubmitted() { store.addResult(label, "Test SMS handed to Android API"); Ui.toast(EditActivity.this, R.string.api_accepted); }
