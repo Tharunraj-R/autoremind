@@ -1,12 +1,12 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.0.0` and version code `50000`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.1.0` and version code `50100`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
-- **Home:** next send with countdown, Pause, the coming week, the send after that and whether SMS and the scheduler are ready. The centre **+** adds a reminder.
-- **Schedule:** a week of planned sends grouped by day, with search and an All/Running/Stopped filter. Each row's ⋮ menu has Start or Stop, Skip next, Mark as done and Edit. Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
-- **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report.
+- **Home:** next send with countdown, Pause, the coming week, the send after that and whether SMS and the scheduler are ready. The centre **+** adds a reminder. Further down: last seven days, quick actions, the exact next message, upcoming renewals and SMS used this month.
+- **Schedule:** a week of planned sends grouped by day, with search and an All/Running/Stopped filter. Each row's ⋮ menu has Start or Stop, Skip next, Mark as done, Edit and Duplicate (message and plan only; the number and consent are entered fresh). Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
+- **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report. Filter by status, see the eight-week success rate and export the stored history as CSV.
 - **Settings:** readiness checklist, English or Tamil (Android 13+), backup and restore, and updates. A backup file is not encrypted; restored reminders come back stopped and need consent again.
 - **Editor:** name, number and consent, message, time, repeat (daily, weekdays, weekends or chosen days) and safety mode. **Dry run** follows the schedule and records it in Activity but sends no SMS or email. Email, extra messages, end date, send limit, SIM and test SMS are under **More options**. SMS only; the WhatsApp option is shown as unavailable.
 - **Safety and extras:** optional app lock (phone screen lock), monthly SMS limit, subscription spend totals, tap an Activity row for details, and **Email this message**, which opens your mail app for you to send.

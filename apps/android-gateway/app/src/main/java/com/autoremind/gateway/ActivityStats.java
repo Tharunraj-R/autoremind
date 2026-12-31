@@ -32,6 +32,21 @@ final class ActivityStats {
         return stats;
     }
 
+    /** A spreadsheet file of the entries. Cells that could run as formulas are defused. */
+    static String csv(List<ActivityLog.Entry> entries) {
+        StringBuilder text = new StringBuilder("date,time,reminder,status,detail\r\n");
+        for (ActivityLog.Entry e : entries) {
+            text.append(cell(e.date)).append(',').append(cell(e.time)).append(',').append(cell(e.label)).append(',')
+                    .append(cell(e.status.name().toLowerCase(Locale.ROOT))).append(',').append(cell(e.detail)).append("\r\n");
+        }
+        return text.toString();
+    }
+
+    private static String cell(String value) {
+        if (!value.isEmpty() && "=+-@".indexOf(value.charAt(0)) >= 0) value = "'" + value;
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
     static LocalDate date(ActivityLog.Entry entry) {
         try { return LocalDate.parse(entry.date, STORED); }
         catch (DateTimeParseException unknown) { return null; }

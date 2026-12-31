@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class MainActivity extends Activity {
-    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52, UNLOCK = 53, IMPORT_SUBS = 54;
+    private static final int SMS_PERMISSION = 40, NOTIFY_PERMISSION = 42, SAVE_BACKUP = 50, OPEN_BACKUP = 51, EDIT = 52, UNLOCK = 53, IMPORT_SUBS = 54, EXPORT = 55;
     private static final int[] PAGES = {R.id.pageHome, R.id.pageSchedule, R.id.pageActivity, R.id.pageSettings};
     private static final int[] TABS = {R.id.tabHome, R.id.tabSchedule, R.id.tabActivity, R.id.tabSettings};
     ReminderStore store;
@@ -55,7 +55,7 @@ public final class MainActivity extends Activity {
         showPage(state == null ? 0 : state.getInt("page"));
         Ui.click(this, R.id.addReminderButton, this::addReminder);
         Ui.click(this, R.id.addReminderButton2, this::addReminder);
-        Ui.click(this, R.id.importSubButton, () -> pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT), IMPORT_SUBS));
+        Ui.click(this, R.id.importSubButton, this::pickSubscriptionFile);
         android.widget.Switch delivery = findViewById(R.id.deliverySwitch);
         delivery.setChecked(store.deliveryCheck());
         delivery.setOnCheckedChangeListener((button, checked) -> store.setDeliveryCheck(checked));
@@ -99,9 +99,9 @@ public final class MainActivity extends Activity {
         Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         ((TextView) findViewById(R.id.versionText)).setText(getString(R.string.version_info, AppUpdater.installedVersion(this)));
         Ui.click(this, R.id.updateButton, this::checkForUpdate);
-        Ui.click(this, R.id.backupButton, () -> new AlertDialog.Builder(this).setTitle(R.string.backup).setMessage(R.string.backup_warning)
-                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.backup, (d, w) -> pickFile(
-                        new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "autoremind-backup.json"), SAVE_BACKUP)).show());
+        Ui.click(this, R.id.backupButton, this::promptBackup);
+        Ui.click(this, R.id.exportButton, () -> pickFile(
+                new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "autoremind-history.csv"), EXPORT));
         Ui.click(this, R.id.restoreButton, () -> pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT), OPEN_BACKUP));
         findViewById(R.id.languageButton).setVisibility(Build.VERSION.SDK_INT >= 33 ? View.VISIBLE : View.GONE);
         Ui.click(this, R.id.languageButton, this::chooseLanguage);
@@ -132,7 +132,7 @@ public final class MainActivity extends Activity {
         startActivityForResult(check, UNLOCK);
     }
 
-    private void editSmsLimit() {
+    void editSmsLimit() {
         EditText input = new EditText(this);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
@@ -174,6 +174,21 @@ public final class MainActivity extends Activity {
     boolean batteryUnrestricted() {
         PowerManager power = getSystemService(PowerManager.class);
         return power != null && power.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    void promptBackup() {
+        new AlertDialog.Builder(this).setTitle(R.string.backup).setMessage(R.string.backup_warning)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.backup, (d, w) -> pickFile(
+                        new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "autoremind-backup.json"), SAVE_BACKUP)).show();
+    }
+
+    void pickSubscriptionFile() { pickFile(new Intent(Intent.ACTION_OPEN_DOCUMENT), IMPORT_SUBS); }
+
+    /** A new reminder with the same message and plan. The number and consent are entered fresh. */
+    void duplicate(Reminder source) {
+        if (store.all().size() >= Reminder.MAX_REMINDERS) { Ui.toast(this, R.string.reminder_limit); return; }
+        startActivityForResult(new Intent(this, EditActivity.class)
+                .putExtra(EditActivity.EXTRA_COPY_OF, source.id), EDIT);
     }
 
     void addReminder() {
@@ -295,7 +310,7 @@ public final class MainActivity extends Activity {
                 }).show();
     }
 
-    private void editQuietDays() {
+    void editQuietDays() {
         java.util.TreeSet<LocalDate> days = store.quietDays();
         List<LocalDate> list = new ArrayList<>(days);
         String[] labels = new String[list.size()];
@@ -352,7 +367,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void editSubscription(Subscription item) {
+    void editSubscription(Subscription item) {
         View form = getLayoutInflater().inflate(R.layout.dialog_subscription, null);
         EditText name = form.findViewById(R.id.subName), amount = form.findViewById(R.id.subAmount), notify = form.findViewById(R.id.subNotify);
         Button date = form.findViewById(R.id.subDate);
@@ -408,7 +423,7 @@ public final class MainActivity extends Activity {
 
     private void pickFile(Intent intent, int request) {
         try {
-            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE).setType(request == SAVE_BACKUP ? "application/json" : "*/*"), request);
+            startActivityForResult(intent.addCategory(Intent.CATEGORY_OPENABLE).setType(request == SAVE_BACKUP ? "application/json" : request == EXPORT ? "text/csv" : "*/*"), request);
         } catch (android.content.ActivityNotFoundException none) {
             Ui.toast(this, R.string.backup_failed);
         }
@@ -430,6 +445,7 @@ public final class MainActivity extends Activity {
         }
         if (data.getData() == null) return;
         if (requestCode == SAVE_BACKUP) saveBackup(data.getData());
+        else if (requestCode == EXPORT) exportHistory(data.getData());
         else if (requestCode == OPEN_BACKUP) readBackup(data.getData());
         else if (requestCode == IMPORT_SUBS) importSubscriptions(data.getData());
     }
@@ -460,6 +476,15 @@ public final class MainActivity extends Activity {
                     ReminderScheduler.syncAll(this, true);
                     refresh();
                 }).show();
+    }
+
+    private void exportHistory(Uri file) {
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(file, "wt")) {
+            out.write(ActivityStats.csv(ActivityLog.parse(store.history())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            Ui.toast(this, R.string.export_saved);
+        } catch (java.io.IOException | RuntimeException error) {
+            Ui.toast(this, R.string.export_failed);
+        }
     }
 
     private String readText(Uri file) throws java.io.IOException {

@@ -25,6 +25,12 @@ final class HomeScreen {
         brand.setSpan(new android.text.style.ForegroundColorSpan(app.getColor(R.color.text_primary)), 0, 4,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         ((TextView) app.findViewById(R.id.brand)).setText(brand);
+        Ui.click(app, R.id.quickSubscription, () -> app.editSubscription(new Subscription()));
+        Ui.click(app, R.id.quickQuiet, app::editQuietDays);
+        Ui.click(app, R.id.quickImport, app::pickSubscriptionFile);
+        Ui.click(app, R.id.quickBackup, app::promptBackup);
+        Ui.click(app, R.id.weekCard, () -> app.showPage(2));
+        Ui.click(app, R.id.usageCard, app::editSmsLimit);
     }
 
     void show() {
@@ -87,12 +93,68 @@ final class HomeScreen {
             next.setOnClickListener(v -> app.openSchedule(slot.at.toLocalDate()));
         }
 
+        ActivityStats week = ActivityStats.of(ActivityLog.parse(store.history()), today.minusDays(6), 7);
+        number(R.id.homeSent, week.sent);
+        number(R.id.homeFailed, week.failed);
+        number(R.id.homePlanned, Plan.between(active, Instant.now(), today, today.plusDays(6), store.quietDays(), store::reservedDate).size());
+        preview(shown, today);
+        renewals(today);
+        usage();
+
         TextView line = app.findViewById(R.id.statusLine);
         line.setText(app.getString(R.string.status_line,
                 app.getString(sms ? R.string.sms_ready : R.string.sms_not_ready),
                 app.getString(alarm ? R.string.scheduler_ready : R.string.scheduler_not_ready)));
         line.setTextColor(app.getColor(sms && alarm ? R.color.text_primary : R.color.warning));
         line.setOnClickListener(v -> app.showPage(3));
+    }
+
+    private void number(int id, int value) { ((TextView) app.findViewById(id)).setText(String.valueOf(value)); }
+
+    /** The exact text the next send will carry. */
+    private void preview(Reminder r, LocalDate today) {
+        View card = app.findViewById(R.id.previewCard);
+        card.setVisibility(r == null ? View.GONE : View.VISIBLE);
+        if (r == null) return;
+        LocalDate day = soonest != null && soonest.reminder.id == r.id ? soonest.at.toLocalDate() : today;
+        String text = app.store.sign(MessageTemplate.render(r.messageFor(r.sentCount), day, r.endDate));
+        ((TextView) app.findViewById(R.id.previewText)).setText(text);
+        ((TextView) app.findViewById(R.id.previewInfo)).setText(app.getString(R.string.preview_info, r.title(), SmsBudget.parts(text)));
+        card.setOnClickListener(v -> app.edit(r.id));
+    }
+
+    /** The three subscriptions that renew soonest. */
+    private void renewals(LocalDate today) {
+        List<Subscription> items = app.store.subscriptions();
+        java.math.BigDecimal monthly = java.math.BigDecimal.ZERO;
+        for (Subscription s : items) monthly = monthly.add(s.monthlyCost());
+        items.removeIf(s -> s.daysLeft(today) < 0);
+        items.sort(java.util.Comparator.comparingLong(s -> s.daysLeft(today)));
+        LinearLayout list = app.findViewById(R.id.renewalList);
+        list.removeAllViews();
+        for (Subscription s : items.subList(0, Math.min(3, items.size()))) {
+            View row = app.getLayoutInflater().inflate(R.layout.row_entry, list, false);
+            long left = s.daysLeft(today);
+            fill(row, s.name, (left == 0 ? app.getString(R.string.renews_today) : app.getString(R.string.renews_in, left))
+                    + (s.amount.isEmpty() ? "" : " · " + s.amount));
+            ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(R.drawable.ic_calendar);
+            row.setOnClickListener(v -> app.editSubscription(s));
+            list.addView(row);
+        }
+        TextView info = app.findViewById(R.id.renewalInfo);
+        info.setVisibility(items.isEmpty() || monthly.signum() > 0 ? View.VISIBLE : View.GONE);
+        info.setText(items.isEmpty() ? app.getString(R.string.renewals_empty) : app.getString(R.string.spend,
+                monthly.toPlainString(), monthly.multiply(java.math.BigDecimal.valueOf(12)).toPlainString()));
+    }
+
+    private void usage() {
+        int used = app.store.smsUsedThisMonth(), limit = app.store.smsLimit();
+        ((TextView) app.findViewById(R.id.usageText)).setText(limit > 0
+                ? app.getString(R.string.limit_used, used, limit) : app.getString(R.string.limit_none, used));
+        android.widget.ProgressBar bar = app.findViewById(R.id.usageBar);
+        bar.setVisibility(limit > 0 ? View.VISIBLE : View.GONE);
+        bar.setMax(Math.max(1, limit));
+        bar.setProgress(Math.min(used, limit));
     }
 
     /** Refreshes the countdown, and the whole screen once the send time has passed. */

@@ -263,4 +263,21 @@
     <string name="summary_counts">%1$d sent, %2$d failed in the last 7 days.</string>
     <string name="no_report_title">No delivery report</string>
     <string name="no_report_text">%1$s · not confirmed after one hour. It will not be sent again.</string>
+    <string name="last_seven_days">LAST 7 DAYS</string>
+    <string name="stat_planned">Planned next 7 days</string>
+    <string name="quick_actions">QUICK ACTIONS</string>
+    <string name="quick_subscription">Add subscription</string>
+    <string name="quick_import">Import CSV</string>
+    <string name="message_preview">NEXT MESSAGE</string>
+    <string name="preview_info">%1$s · %2$d SMS</string>
+    <string name="renewals_title">UPCOMING RENEWALS</string>
+    <string name="renewals_empty">No renewals tracked. Add a subscription to see it here.</string>
+    <string name="usage_title">SMS THIS MONTH</string>
+    <string name="insights_title">LAST 8 WEEKS</string>
+    <string name="insights">%1$d%% success · %2$d sent, %3$d failed</string>
+    <string name="insights_empty">No finished sends yet.</string>
+    <string name="export_history">Export history (CSV)</string>
+    <string name="export_saved">History saved.</string>
+    <string name="export_failed">The history could not be saved.</string>
+    <string name="duplicate">Duplicate</string>
 </resources>

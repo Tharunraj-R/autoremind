@@ -114,4 +114,18 @@
         <item name="android:paddingStart">16dp</item>
         <item name="android:paddingEnd">16dp</item>
     </style>
+    <style name="Tile" parent="Ghost">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:minHeight">84dp</item>
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:drawableTint">@color/primary</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="Filter" parent="Chip">
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:textSize">13sp</item>
+    </style>
 </resources>

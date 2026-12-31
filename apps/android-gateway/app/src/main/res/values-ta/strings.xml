@@ -261,4 +261,21 @@
     <string name="summary_counts">கடந்த 7 நாட்களில் %1$d அனுப்பப்பட்டன, %2$d தோல்வி.</string>
     <string name="no_report_title">அனுப்புதல் அறிக்கை இல்லை</string>
     <string name="no_report_text">%1$s · ஒரு மணி நேரமாகியும் உறுதி இல்லை. மீண்டும் அனுப்பப்படாது.</string>
+    <string name="last_seven_days">கடந்த 7 நாட்கள்</string>
+    <string name="stat_planned">அடுத்த 7 நாள் திட்டம்</string>
+    <string name="quick_actions">விரைவுச் செயல்கள்</string>
+    <string name="quick_subscription">சந்தா சேர்</string>
+    <string name="quick_import">CSV சேர்</string>
+    <string name="message_preview">அடுத்த செய்தி</string>
+    <string name="preview_info">%1$s · %2$d SMS</string>
+    <string name="renewals_title">வரவிருக்கும் புதுப்பிப்புகள்</string>
+    <string name="renewals_empty">புதுப்பிப்புகள் இல்லை. சந்தாவைச் சேர்த்தால் இங்கே தெரியும்.</string>
+    <string name="usage_title">இந்த மாத SMS</string>
+    <string name="insights_title">கடந்த 8 வாரங்கள்</string>
+    <string name="insights">%1$d%% வெற்றி · %2$d அனுப்பப்பட்டன, %3$d தோல்வி</string>
+    <string name="insights_empty">முடிந்த அனுப்புதல் இன்னும் இல்லை.</string>
+    <string name="export_history">வரலாற்றை ஏற்றுமதி செய் (CSV)</string>
+    <string name="export_saved">வரலாறு சேமிக்கப்பட்டது.</string>
+    <string name="export_failed">வரலாற்றைச் சேமிக்க முடியவில்லை.</string>
+    <string name="duplicate">நகலெடு</string>
 </resources>

@@ -37,6 +37,7 @@ import org.json.JSONObject;
 public final class EditActivity extends Activity {
     private static final int SMS_PERMISSION = 40, PHONE_PERMISSION = 41, PICK_CONTACT = 50;
     /** Prefill for a new reminder created from a subscription. */
+    static final String EXTRA_COPY_OF = "copyOf";
     static final String EXTRA_NAME = "name", EXTRA_MESSAGE = "message", EXTRA_END_DATE = "endDate";
     private static final int[] DAY_IDS = {R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6};
     private ReminderStore store;
@@ -62,6 +63,18 @@ public final class EditActivity extends Activity {
             draft.name = getIntent().getStringExtra(EXTRA_NAME);
             draft.message = getIntent().getStringExtra(EXTRA_MESSAGE);
             draft.endDate = LocalDate.parse(getIntent().getStringExtra(EXTRA_END_DATE));
+        }
+        Reminder source = saved == null ? store.get(getIntent().getIntExtra(EXTRA_COPY_OF, 0)) : null;
+        if (source != null) {
+            // Only the message and plan carry over; a recipient needs their own consent.
+            draft.message = source.message;
+            draft.variants = source.variants;
+            draft.hour = source.hour;
+            draft.minute = source.minute;
+            draft.days = source.days;
+            draft.endDate = source.endDate;
+            draft.maxSends = source.maxSends;
+            draft.dryRun = source.dryRun;
         }
         if (state != null) {
             try { draft = Reminder.fromJson(new JSONObject(state.getString("draft", ""))); }

@@ -37,6 +37,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 - New Home, Schedule, Activity and editor design.
 - Dry run per reminder, delivery report alert, manual email resend, CSV subscription import and weekly summary.
 
+## Added in 5.1
+
+- Home dashboard cards, Activity filters, success rate and history export, and Duplicate reminder.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

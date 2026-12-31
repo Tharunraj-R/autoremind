@@ -156,6 +156,7 @@ final class ScheduleScreen {
         if (active) menu.add(0, 2, 1, r.skipDate != null && !r.skipDate.isBefore(today) ? R.string.undo_skip : R.string.skip_next);
         if (!r.done) menu.add(0, 3, 2, R.string.mark_done);
         menu.add(0, 4, 3, R.string.edit);
+        menu.add(0, 5, 4, R.string.duplicate);
         popup.setOnMenuItemClickListener(item -> {
             // Read again: it may have changed while the menu was open.
             Reminder latest = app.store.get(r.id);
@@ -165,6 +166,7 @@ final class ScheduleScreen {
             else if (item.getItemId() == 3) new AlertDialog.Builder(app).setTitle(R.string.mark_done).setMessage(R.string.mark_done_help)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.mark_done, (d, w) -> { ActionReceiver.markDone(app, r.id); app.refresh(); }).show();
+            else if (item.getItemId() == 5) app.duplicate(latest);
             else app.edit(r.id);
             return true;
         });

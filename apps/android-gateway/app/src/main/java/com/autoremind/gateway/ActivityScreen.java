@@ -15,9 +15,16 @@ final class ActivityScreen {
     private static final int WEEKS = 8;
     private final MainActivity app;
     private int weeksAgo;
+    /** 0 all, 1 sent, 2 pending, 3 failed. */
+    private int filter;
+    private static final int[] FILTERS = {R.id.filterAll, R.id.filterSent, R.id.filterPending, R.id.filterFailed};
 
     ActivityScreen(MainActivity app) {
         this.app = app;
+        for (int i = 0; i < FILTERS.length; i++) {
+            int which = i;
+            Ui.click(app, FILTERS[i], () -> { filter = which; show(); });
+        }
         app.findViewById(R.id.rangeButton).setOnClickListener(v -> {
             PopupMenu menu = new PopupMenu(app, v);
             for (int i = 0; i < WEEKS; i++) menu.getMenu().add(0, i, i, range(first(i)));
@@ -48,13 +55,26 @@ final class ActivityScreen {
         LinearLayout list = app.findViewById(R.id.activityList);
         list.removeAllViews();
         List<Reminder> reminders = app.store.all();
-        for (int i = 0; i < stats.entries.size(); i++) {
-            View row = row(list, stats.entries.get(i), reminders);
+        List<ActivityLog.Entry> chosen = new java.util.ArrayList<>();
+        for (ActivityLog.Entry entry : stats.entries) if (matches(entry.status)) chosen.add(entry);
+        for (int i = 0; i < FILTERS.length; i++) app.findViewById(FILTERS[i]).setSelected(i == filter);
+        for (int i = 0; i < chosen.size(); i++) {
+            View row = row(list, chosen.get(i), reminders);
             // The line joining the dots stops at the last one.
-            if (i == stats.entries.size() - 1) row.findViewById(R.id.timelineLine).setVisibility(View.GONE);
+            if (i == chosen.size() - 1) row.findViewById(R.id.timelineLine).setVisibility(View.GONE);
             list.addView(row);
         }
-        app.findViewById(R.id.activityEmpty).setVisibility(stats.entries.isEmpty() ? View.VISIBLE : View.GONE);
+        app.findViewById(R.id.activityEmpty).setVisibility(chosen.isEmpty() ? View.VISIBLE : View.GONE);
+        ActivityStats all = ActivityStats.of(ActivityLog.parse(app.store.history()), first(WEEKS - 1), 7 * WEEKS);
+        int finished = all.sent + all.failed;
+        ((TextView) app.findViewById(R.id.insightText)).setText(finished == 0 ? app.getString(R.string.insights_empty)
+                : app.getString(R.string.insights, Math.round(100f * all.sent / finished), all.sent, all.failed));
+    }
+
+    private boolean matches(ActivityLog.Status status) {
+        if (filter == 1) return status == ActivityLog.Status.SENT || status == ActivityLog.Status.DELIVERED;
+        if (filter == 2) return status == ActivityLog.Status.PENDING;
+        return filter == 0 || status == ActivityLog.Status.FAILED;
     }
 
     private View row(LinearLayout parent, ActivityLog.Entry entry, List<Reminder> reminders) {

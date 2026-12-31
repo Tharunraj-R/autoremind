@@ -375,6 +375,11 @@ public class CoreLogicTest {
         assertArrayEquals(new int[]{2, 1, 0, 0, 0, 0, 0}, stats.perDay);
         assertEquals(4, stats.entries.size());
     }
+    @Test public void historyExportQuotesCellsAndDefusesFormulas() {
+        String csv = ActivityStats.csv(ActivityLog.parse("01 Jan 2027, 09:00 AM · =SUM(\"A\") · Failed: no, signal"));
+        assertTrue(csv.startsWith("date,time,reminder,status,detail\r\n"));
+        assertTrue(csv.contains("\"'=SUM(\"\"A\"\")\",\"failed\",\"Failed: no, signal\""));
+    }
     @Test public void csvImportReadsRowsAndSkipsBadOnes() {
         Subscription saved = new Subscription();
         saved.name = "Prime";
