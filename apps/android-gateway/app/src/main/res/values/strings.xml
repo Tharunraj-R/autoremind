@@ -314,4 +314,11 @@
     <string name="your_reminders">Your reminders</string>
     <string name="pause_all">Pause all</string>
     <string name="resume_all">Resume all</string>
+    <string name="support_title">Support AutoRemind</string>
+    <string name="support_heading">Support independent development</string>
+    <string name="support_description">If AutoRemind makes your life easier, consider buying me a coffee. Your support helps me improve the app and build new features.</string>
+    <string name="support_button" translatable="false">Buy Me a Coffee</string>
+    <string name="support_button_description">Buy Me a Coffee. Opens in your browser.</string>
+    <string name="support_caption">Completely optional. All features remain free.</string>
+    <string name="support_no_browser">No browser was found to open the link.</string>
 </resources>

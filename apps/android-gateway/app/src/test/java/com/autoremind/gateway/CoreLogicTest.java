@@ -454,4 +454,11 @@ public class CoreLogicTest {
                 () -> converse(OK.replace("250 queued\n221 bye\n", ""), "friend@example.com"));
         assertFalse(unknown instanceof SmtpClient.NotSent);
     }
+
+    @Test public void supportLinkIsHttpsAndCarriesNoUserData() {
+        org.junit.Assert.assertEquals("https://www.buymeacoffee.com/shadow_tr", Support.URL);
+        java.net.URI link = java.net.URI.create(Support.URL);
+        org.junit.Assert.assertNull(link.getQuery());
+        org.junit.Assert.assertNull(link.getFragment());
+    }
 }

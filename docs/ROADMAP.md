@@ -62,6 +62,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Schedule lists every reminder and adds Pause all and Quiet days; the week summary no longer counts stopped reminders.
 
+## Added in 5.7
+
+- Optional **Support AutoRemind** card in Settings that opens Buy Me a Coffee in the browser. No payment SDK, tracker or new permission; every feature stays free.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

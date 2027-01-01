@@ -312,4 +312,10 @@
     <string name="your_reminders">உங்கள் நினைவூட்டல்கள்</string>
     <string name="pause_all">அனைத்தையும் இடைநிறுத்து</string>
     <string name="resume_all">அனைத்தையும் தொடர்</string>
+    <string name="support_title">AutoRemind-ஐ ஆதரிக்கவும்</string>
+    <string name="support_heading">சுயாதீன உருவாக்கத்தை ஆதரிக்கவும்</string>
+    <string name="support_description">AutoRemind உங்கள் வேலையை எளிதாக்கினால், எனக்கு ஒரு காபி வாங்கித் தருவதைப் பற்றி யோசியுங்கள். உங்கள் ஆதரவு செயலியை மேம்படுத்தவும் புதிய அம்சங்களை உருவாக்கவும் உதவுகிறது.</string>
+    <string name="support_button_description">Buy Me a Coffee. உங்கள் உலாவியில் திறக்கும்.</string>
+    <string name="support_caption">முற்றிலும் உங்கள் விருப்பம். எல்லா அம்சங்களும் இலவசமாகவே இருக்கும்.</string>
+    <string name="support_no_browser">இணைப்பைத் திறக்க உலாவி எதுவும் இல்லை.</string>
 </resources>

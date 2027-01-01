@@ -107,6 +107,7 @@ public final class MainActivity extends Activity {
         Ui.click(this, R.id.checkBattery, () -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         ((TextView) findViewById(R.id.versionText)).setText(getString(R.string.version_info, AppUpdater.installedVersion(this)));
         Ui.click(this, R.id.updateButton, this::checkForUpdate);
+        Support.bind(this);
         Ui.click(this, R.id.backupButton, this::promptBackup);
         Ui.click(this, R.id.exportButton, () -> pickFile(
                 new Intent(Intent.ACTION_CREATE_DOCUMENT).putExtra(Intent.EXTRA_TITLE, "autoremind-history.csv"), EXPORT));

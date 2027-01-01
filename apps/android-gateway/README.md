@@ -1,11 +1,12 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.6.1` and version code `50601`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.7.0` and version code `50700`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
 - **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress, up to three upcoming or stopped reminders, last seven days, quick actions, the next message, upcoming renewals and System Health.
 - **Schedule:** pick a day in the week strip or the month label to see that day's sends on a timeline, with search and an All/Running/Stopped filter. Tap a row for details, swipe right to edit, or swipe left to pause or delete. Under the day are a summary of the week, **Pause all**, **Quiet days**, every saved reminder, and subscription renewal alerts with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
+- **Support AutoRemind (Settings):** an optional **Buy Me a Coffee** button that opens https://www.buymeacoffee.com/shadow_tr in your browser when you tap it. The app takes no payment and sends no data with the link.
 - **Reminder Detail:** the Scheduled, Sent and Delivered steps, the message, Start or Pause, Edit, the next three send dates, a few facts, and Skip next, Duplicate and Delete. Its ⋮ menu has Skip next, Mark as done, Duplicate (message and plan only; the number and consent are entered fresh) and Delete.
 - **New reminder:** the centre **+** opens a sheet for an SMS or email reminder with a consent box. Saving does not start it. **More options** opens the full editor.
 - **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report. Filter by status, see the eight-week success rate and export the stored history as CSV.
