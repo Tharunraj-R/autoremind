@@ -311,4 +311,7 @@
     <string name="this_week">This week</string>
     <string name="week_summary">Planned sends: %1$d\nSMS to be used: %2$d\nNext: %3$s</string>
     <string name="week_empty">Nothing is planned. Start a reminder to fill the week.</string>
+    <string name="your_reminders">Your reminders</string>
+    <string name="pause_all">Pause all</string>
+    <string name="resume_all">Resume all</string>
 </resources>

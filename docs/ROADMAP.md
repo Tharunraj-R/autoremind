@@ -58,6 +58,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Home cards return below the timeline; Reminder Detail shows the next send dates, facts and actions; Schedule shows a week summary.
 
+## Added in 5.6
+
+- Schedule lists every reminder and adds Pause all and Quiet days; the week summary no longer counts stopped reminders.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.

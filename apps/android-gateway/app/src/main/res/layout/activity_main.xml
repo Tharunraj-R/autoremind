@@ -80,7 +80,6 @@
 </ScrollView>
 <ScrollView android:id="@+id/pageSchedule" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingBottom="24dp">
-<LinearLayout android:id="@+id/scheduleTop" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:minHeight="48dp" android:gravity="center_vertical">
 <ImageView android:layout_width="40dp" android:layout_height="30dp" android:src="@drawable/ic_logo" android:tint="@color/text_primary" android:importantForAccessibility="no"/>
 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/app_name" android:textColor="@color/text_primary" android:textSize="21sp" android:fontFamily="serif" android:tag="serif"/>
@@ -101,8 +100,13 @@
 <TextView style="@style/Section" android:text="@string/this_week"/>
 <TextView android:id="@+id/weekSummary" style="@style/Body" android:textColor="@color/text_primary" android:lineSpacingExtra="6dp"/>
 </LinearLayout>
-<View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
-<ImageView android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginHorizontal="-18dp" android:scaleType="fitXY" android:src="@drawable/wave" android:importantForAccessibility="no"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:baselineAligned="false">
+<Button android:id="@+id/schedulePause" style="@style/Tile" android:drawableTop="@drawable/ic_pause"/>
+<Button android:id="@+id/scheduleQuiet" style="@style/Tile" android:drawableTop="@drawable/ic_calendar" android:text="@string/quiet_days"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/allCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/your_reminders"/>
+<LinearLayout android:id="@+id/allList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
 </LinearLayout>
 <TextView style="@style/Section" android:layout_marginTop="28dp" android:text="@string/subscriptions_title"/>
 <TextView style="@style/Body" android:text="@string/subs_help"/>
@@ -110,6 +114,7 @@
 <LinearLayout android:id="@+id/subList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
 <Button android:id="@+id/addSubButton" style="@style/Ghost" android:text="@string/add_subscription"/>
 <Button android:id="@+id/importSubButton" style="@style/Ghost" android:text="@string/import_subscriptions"/>
+<ImageView android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginHorizontal="-18dp" android:scaleType="fitXY" android:src="@drawable/wave" android:importantForAccessibility="no"/>
 </LinearLayout>
 </ScrollView>
 <ScrollView android:id="@+id/pageActivity" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">

@@ -5,11 +5,13 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,10 +39,8 @@ final class ScheduleScreen {
             picker.getDatePicker().setMinDate(System.currentTimeMillis() - 1000);
             picker.show();
         });
-        View top = app.findViewById(R.id.scheduleTop);
-        app.findViewById(R.id.pageSchedule).addOnLayoutChangeListener((page, l, t, r, b, ol, ot, or, ob) -> {
-            if (b - t != top.getMinimumHeight()) top.post(() -> top.setMinimumHeight(b - t));
-        });
+        Ui.click(app, R.id.schedulePause, app::togglePause);
+        Ui.click(app, R.id.scheduleQuiet, app::editQuietDays);
         EditText input = app.findViewById(R.id.searchInput);
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
@@ -87,12 +87,22 @@ final class ScheduleScreen {
                 selected.format(DateTimeFormatter.ofPattern(selected.getYear() == today.getYear() ? "MMMM" : "MMMM yyyy", Locale.getDefault())));
         View previous = app.findViewById(R.id.weekPrevious);
         previous.setVisibility(start.isAfter(today) ? View.VISIBLE : View.INVISIBLE);
+        // Only reminders that will really send are counted; the timeline also shows stopped ones.
+        List<Plan.Slot> live = new ArrayList<>();
+        if (!store.paused()) for (Plan.Slot slot : slots) if (slot.reminder.enabled && slot.reminder.consent) live.add(slot);
         int texts = 0;
-        for (Plan.Slot slot : slots) if (slot.reminder.bySms) texts += SmsBudget.parts(store.sign(MessageTemplate.render(
+        for (Plan.Slot slot : live) if (slot.reminder.bySms && !slot.reminder.dryRun) texts += SmsBudget.parts(store.sign(MessageTemplate.render(
                 slot.reminder.messageFor(slot.reminder.sentCount), slot.at.toLocalDate(), slot.reminder.endDate)));
         app.findViewById(R.id.weekSummaryCard).setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
-        ((TextView) app.findViewById(R.id.weekSummary)).setText(slots.isEmpty() ? app.getString(R.string.week_empty)
-                : app.getString(R.string.week_summary, slots.size(), texts, slots.get(0).at.format(Ui.when())));
+        ((TextView) app.findViewById(R.id.weekSummary)).setText(live.isEmpty() ? app.getString(R.string.week_empty)
+                : app.getString(R.string.week_summary, live.size(), texts, live.get(0).at.format(Ui.when())));
+        showAll(matching);
+        boolean running = store.paused();
+        for (Reminder r : all) running |= r.enabled && r.consent;
+        TextView pause = app.findViewById(R.id.schedulePause);
+        pause.setText(store.paused() ? R.string.resume_all : R.string.pause_all);
+        pause.setEnabled(running);
+        pause.setAlpha(running ? 1f : 0.4f);
         Set<LocalDate> marked = new HashSet<>();
         for (Plan.Slot slot : slots) marked.add(slot.at.toLocalDate());
         WeekStrip.fill((LinearLayout) app.findViewById(R.id.scheduleWeek), start, selected, marked, day -> { select(day); show(); });
@@ -119,6 +129,25 @@ final class ScheduleScreen {
         empty.setVisibility(list.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         empty.setText(all.isEmpty() ? R.string.no_reminders : matching.isEmpty() ? R.string.no_match : R.string.nothing_today);
         Fonts.apply(app.findViewById(R.id.pageSchedule));
+    }
+
+    /** Every saved reminder and its state, whichever day is selected. */
+    private void showAll(List<Reminder> reminders) {
+        LinearLayout list = app.findViewById(R.id.allList);
+        list.removeAllViews();
+        for (Reminder r : reminders) {
+            View item = app.getLayoutInflater().inflate(R.layout.row_entry, list, false);
+            boolean active = r.enabled && r.consent;
+            int state = r.done ? R.string.done : !active ? R.string.stopped : app.store.paused() ? R.string.paused : R.string.running;
+            ((ImageView) item.findViewById(R.id.rowIcon)).setImageResource(r.bySms ? R.drawable.ic_chat : R.drawable.ic_mail);
+            ((TextView) item.findViewById(R.id.rowTitle)).setText(r.title());
+            ((TextView) item.findViewById(R.id.rowSubtitle)).setText(
+                    LocalTime.of(r.hour, r.minute).format(DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH))
+                    + " • " + app.repeatText(r.days) + " • " + app.getString(state));
+            item.setOnClickListener(v -> app.openDetail(r.id));
+            list.addView(item);
+        }
+        app.findViewById(R.id.allCard).setVisibility(reminders.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private View row(LinearLayout parent, Reminder r, int hour, int minute, LocalDate today, boolean first, boolean last) {

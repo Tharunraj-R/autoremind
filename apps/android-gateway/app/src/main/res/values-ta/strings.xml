@@ -309,4 +309,7 @@
     <string name="this_week">இந்த வாரம்</string>
     <string name="week_summary">திட்டமிட்டவை: %1$d\nபயன்படும் SMS: %2$d\nஅடுத்தது: %3$s</string>
     <string name="week_empty">எதுவும் திட்டமிடப்படவில்லை. ஒரு நினைவூட்டலைத் தொடங்கவும்.</string>
+    <string name="your_reminders">உங்கள் நினைவூட்டல்கள்</string>
+    <string name="pause_all">அனைத்தையும் இடைநிறுத்து</string>
+    <string name="resume_all">அனைத்தையும் தொடர்</string>
 </resources>
