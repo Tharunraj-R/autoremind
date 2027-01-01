@@ -29,11 +29,52 @@
 <TextView style="@style/Serif" android:layout_marginTop="16dp" android:text="@string/upcoming_title" android:textSize="20sp"/>
 <TextView android:id="@+id/upcomingEmpty" style="@style/Body" android:text="@string/nothing_running"/>
 <LinearLayout android:id="@+id/upcomingList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-<View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
 <LinearLayout android:id="@+id/healthRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="52dp" android:gravity="center_vertical" android:background="@drawable/bg_outline" android:paddingHorizontal="16dp">
 <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_pulse" android:tint="@color/primary" android:importantForAccessibility="no"/>
 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:text="@string/system_health" android:textColor="@color/text_primary"/>
 <TextView android:id="@+id/healthValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textStyle="bold"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/weekCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/last_seven_days"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+<TextView android:id="@+id/homeSent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/primary" android:textSize="24sp" android:textStyle="bold"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_sent" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+<TextView android:id="@+id/homeFailed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/error" android:textSize="24sp" android:textStyle="bold"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_failed" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical">
+<TextView android:id="@+id/homePlanned" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:textSize="24sp" android:textStyle="bold"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/stat_planned" android:textColor="@color/text_muted" android:textSize="12sp"/>
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/quickCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/quick_actions"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
+<Button android:id="@+id/quickEmail" style="@style/Tile" android:drawableTop="@drawable/ic_mail" android:text="@string/quick_email"/>
+<Button android:id="@+id/quickMail" style="@style/Tile" android:drawableTop="@drawable/ic_person" android:text="@string/mail_account"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
+<Button android:id="@+id/quickSubscription" style="@style/Tile" android:drawableTop="@drawable/ic_plus" android:text="@string/quick_subscription"/>
+<Button android:id="@+id/quickQuiet" style="@style/Tile" android:drawableTop="@drawable/ic_pause" android:text="@string/quiet_days"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:baselineAligned="false">
+<Button android:id="@+id/quickImport" style="@style/Tile" android:drawableTop="@drawable/ic_calendar" android:text="@string/quick_import"/>
+<Button android:id="@+id/quickBackup" style="@style/Tile" android:drawableTop="@drawable/ic_activity" android:text="@string/backup"/>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/previewCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/message_preview"/>
+<TextView android:id="@+id/previewText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="@color/text_primary" android:textSize="15sp"/>
+<TextView android:id="@+id/previewInfo" style="@style/Body"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/renewalCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/renewals_title"/>
+<LinearLayout android:id="@+id/renewalList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+<TextView android:id="@+id/renewalInfo" style="@style/Body"/>
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
@@ -56,6 +97,10 @@
 <LinearLayout android:id="@+id/scheduleWeek" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal"/>
 <TextView android:id="@+id/emptyText" style="@style/Body" android:layout_marginTop="18dp"/>
 <LinearLayout android:id="@+id/reminderList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical"/>
+<LinearLayout android:id="@+id/weekSummaryCard" style="@style/Card">
+<TextView style="@style/Section" android:text="@string/this_week"/>
+<TextView android:id="@+id/weekSummary" style="@style/Body" android:textColor="@color/text_primary" android:lineSpacingExtra="6dp"/>
+</LinearLayout>
 <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
 <ImageView android:layout_width="match_parent" android:layout_height="120dp" android:layout_marginHorizontal="-18dp" android:scaleType="fitXY" android:src="@drawable/wave" android:importantForAccessibility="no"/>
 </LinearLayout>
@@ -175,6 +220,19 @@
 <Button android:id="@+id/detailToggle" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" />
 <Button android:id="@+id/detailEdit" style="@style/Outline" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:text="@string/edit"/>
 </LinearLayout>
+<LinearLayout style="@style/Card">
+<TextView style="@style/Section" android:text="@string/next_sends"/>
+<TextView android:id="@+id/detailNext" style="@style/Body" android:textColor="@color/text_primary" android:lineSpacingExtra="8dp"/>
+</LinearLayout>
+<LinearLayout style="@style/Card">
+<TextView style="@style/Section" android:text="@string/this_reminder"/>
+<TextView android:id="@+id/detailFacts" style="@style/Body" android:lineSpacingExtra="6dp"/>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp">
+<Button android:id="@+id/detailSkip" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="@string/skip_next"/>
+<Button android:id="@+id/detailDuplicate" style="@style/Ghost" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:text="@string/duplicate"/>
+</LinearLayout>
+<Button android:id="@+id/detailDelete" style="@style/Ghost" android:text="@string/delete" android:textColor="@color/error"/>
 </LinearLayout>
 </ScrollView>
 </FrameLayout>

@@ -7,9 +7,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 /** One reminder: the journey of today's attempt or the next one, the message and its actions. */
@@ -25,6 +28,9 @@ final class DetailScreen {
         Ui.click(app, R.id.detailEdit, () -> app.edit(id));
         Gestures.press(app.findViewById(R.id.detailToggle));
         Gestures.press(app.findViewById(R.id.detailEdit));
+        Ui.click(app, R.id.detailSkip, () -> { Reminder r = app.store.get(id); if (r != null) app.toggleSkip(r); });
+        Ui.click(app, R.id.detailDuplicate, () -> { Reminder r = app.store.get(id); if (r != null) app.duplicate(r); });
+        Ui.click(app, R.id.detailDelete, () -> app.confirmDelete(id));
     }
 
     void show() {
@@ -66,8 +72,10 @@ final class DetailScreen {
             if (r.bySms) step(steps, app.getString(R.string.status_delivered), app.getString(R.string.step_waiting), R.color.stroke, false, true);
         }
 
-        ((TextView) app.findViewById(R.id.detailMessage)).setText(store.sign(MessageTemplate.render(
-                r.messageFor(r.sentCount), next == null ? today : next.toLocalDate(), r.endDate)));
+        String message = store.sign(MessageTemplate.render(
+                r.messageFor(r.sentCount), next == null ? today : next.toLocalDate(), r.endDate));
+        ((TextView) app.findViewById(R.id.detailMessage)).setText(message);
+        extras(r, today, active, message);
         TextView toggle = app.findViewById(R.id.detailToggle);
         Ui.iconText(toggle, active ? R.drawable.ic_pause : R.drawable.ic_bolt, active ? R.string.pause : R.string.start);
         Ui.iconText(app.findViewById(R.id.detailEdit), R.drawable.ic_edit, R.string.edit);
@@ -76,6 +84,32 @@ final class DetailScreen {
             if (latest == null) return;
             if (active) app.stop(latest); else app.start(latest);
         });
+    }
+
+    /** The next three send dates, a few facts, and Skip when there is something to skip. */
+    private void extras(Reminder r, LocalDate today, boolean active, String message) {
+        ReminderStore store = app.store;
+        StringBuilder next = new StringBuilder();
+        if (active && !store.paused()) {
+            List<Plan.Slot> slots = Plan.between(Collections.singletonList(r), Instant.now(), today, today.plusDays(60),
+                    store.quietDays(), store::reservedDate);
+            for (Plan.Slot slot : slots.subList(0, Math.min(3, slots.size()))) {
+                if (next.length() > 0) next.append('\n');
+                next.append(slot.at.format(Ui.when()));
+            }
+        }
+        ((TextView) app.findViewById(R.id.detailNext)).setText(next.length() > 0 ? next.toString()
+                : app.getString(store.paused() && active ? R.string.paused : R.string.next_sends_empty));
+
+        StringBuilder facts = new StringBuilder(app.getString(R.string.sent_so_far, r.sentCount));
+        if (r.bySms) facts.append('\n').append(app.getString(R.string.sms_each, SmsBudget.parts(message)));
+        facts.append('\n').append(app.repeatText(r.days));
+        ((TextView) app.findViewById(R.id.detailFacts)).setText(facts);
+
+        TextView skip = app.findViewById(R.id.detailSkip);
+        skip.setEnabled(active);
+        skip.setAlpha(active ? 1f : 0.4f);
+        skip.setText(r.skipDate != null && !r.skipDate.isBefore(today) ? R.string.undo_skip : R.string.skip_next);
     }
 
     private void step(LinearLayout parent, String title, String detail, int color, boolean done, boolean last) {

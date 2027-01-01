@@ -87,6 +87,12 @@ final class ScheduleScreen {
                 selected.format(DateTimeFormatter.ofPattern(selected.getYear() == today.getYear() ? "MMMM" : "MMMM yyyy", Locale.getDefault())));
         View previous = app.findViewById(R.id.weekPrevious);
         previous.setVisibility(start.isAfter(today) ? View.VISIBLE : View.INVISIBLE);
+        int texts = 0;
+        for (Plan.Slot slot : slots) if (slot.reminder.bySms) texts += SmsBudget.parts(store.sign(MessageTemplate.render(
+                slot.reminder.messageFor(slot.reminder.sentCount), slot.at.toLocalDate(), slot.reminder.endDate)));
+        app.findViewById(R.id.weekSummaryCard).setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
+        ((TextView) app.findViewById(R.id.weekSummary)).setText(slots.isEmpty() ? app.getString(R.string.week_empty)
+                : app.getString(R.string.week_summary, slots.size(), texts, slots.get(0).at.format(Ui.when())));
         Set<LocalDate> marked = new HashSet<>();
         for (Plan.Slot slot : slots) marked.add(slot.at.toLocalDate());
         WeekStrip.fill((LinearLayout) app.findViewById(R.id.scheduleWeek), start, selected, marked, day -> { select(day); show(); });

@@ -301,4 +301,12 @@
     <string name="preview_to">பெறுநர் %1$s</string>
     <string name="dry_title">சோதனை ஓட்டம் (பாதுகாப்பு)</string>
     <string name="dry_hint">அட்டவணை ஓடும், எதுவும் அனுப்பாது</string>
+    <string name="next_sends">அடுத்த அனுப்புதல்கள்</string>
+    <string name="next_sends_empty">அனுப்பும் தேதிகளைப் பார்க்க இந்த நினைவூட்டலைத் தொடங்கவும்.</string>
+    <string name="this_reminder">இந்த நினைவூட்டல்</string>
+    <string name="sent_so_far">இதுவரை அனுப்பியது: %1$d</string>
+    <string name="sms_each">ஒரு செய்திக்கு SMS: %1$d</string>
+    <string name="this_week">இந்த வாரம்</string>
+    <string name="week_summary">திட்டமிட்டவை: %1$d\nபயன்படும் SMS: %2$d\nஅடுத்தது: %3$s</string>
+    <string name="week_empty">எதுவும் திட்டமிடப்படவில்லை. ஒரு நினைவூட்டலைத் தொடங்கவும்.</string>
 </resources>

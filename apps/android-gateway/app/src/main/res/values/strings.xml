@@ -303,4 +303,12 @@
     <string name="preview_to">To %1$s</string>
     <string name="dry_title">Dry run (safety)</string>
     <string name="dry_hint">Follows the schedule but sends nothing</string>
+    <string name="next_sends">Next sends</string>
+    <string name="next_sends_empty">Start this reminder to see its send dates.</string>
+    <string name="this_reminder">This reminder</string>
+    <string name="sent_so_far">Sent so far: %1$d</string>
+    <string name="sms_each">SMS per message: %1$d</string>
+    <string name="this_week">This week</string>
+    <string name="week_summary">Planned sends: %1$d\nSMS to be used: %2$d\nNext: %3$s</string>
+    <string name="week_empty">Nothing is planned. Start a reminder to fill the week.</string>
 </resources>

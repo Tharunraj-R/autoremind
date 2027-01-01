@@ -1,12 +1,12 @@
 # AutoRemind Android release signing
 
-The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.4.0` and version code `50400`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
+The Android app keeps application ID `com.autoremind.gateway`, uses version name `5.5.0` and version code `50500`. Increase the version code for every future update; keep it greater than every version already distributed. The release build reads signing configuration only from process environment variables.
 
 ## Using the app
 
-- **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress, up to three upcoming or stopped reminders and System Health.
+- **Home:** a status orb (green running, grey stopped, amber paused or setup needed), the next send with a live countdown and Pause, today's progress, up to three upcoming or stopped reminders, last seven days, quick actions, the next message, upcoming renewals and System Health.
 - **Schedule:** pick a day in the week strip or the month label to see that day's sends on a timeline, with search and an All/Running/Stopped filter. Tap a row for details, swipe right to edit, or swipe left to pause or delete. Subscription renewal alerts are below, with **Import from CSV file** (`name,amount,yyyy-MM-dd,monthly|yearly|once,alert days`; only name and date are required).
-- **Reminder Detail:** the Scheduled, Sent and Delivered steps, the message, Start or Pause, and Edit. Its ⋮ menu has Skip next, Mark as done, Duplicate (message and plan only; the number and consent are entered fresh) and Delete.
+- **Reminder Detail:** the Scheduled, Sent and Delivered steps, the message, Start or Pause, Edit, the next three send dates, a few facts, and Skip next, Duplicate and Delete. Its ⋮ menu has Skip next, Mark as done, Duplicate (message and plan only; the number and consent are entered fresh) and Delete.
 - **New reminder:** the centre **+** opens a sheet for an SMS or email reminder with a consent box. Saving does not start it. **More options** opens the full editor.
 - **Activity:** any of the last eight weeks as a chart, Sent/Pending/Failed totals and a timeline. Tap a row for every report. Filter by status, see the eight-week success rate and export the stored history as CSV.
 - **Settings:** readiness checklist, English or Tamil (Android 13+), backup and restore, and updates. A backup file is not encrypted; restored reminders come back stopped and need consent again.

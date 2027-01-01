@@ -1,6 +1,7 @@
 package com.autoremind.gateway;
 
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -19,6 +20,13 @@ final class HomeScreen {
 
     HomeScreen(MainActivity app) {
         this.app = app;
+        Ui.click(app, R.id.quickEmail, app::addEmailReminder);
+        Ui.click(app, R.id.quickMail, app::setUpMail);
+        Ui.click(app, R.id.quickSubscription, () -> app.editSubscription(new Subscription()));
+        Ui.click(app, R.id.quickQuiet, app::editQuietDays);
+        Ui.click(app, R.id.quickImport, app::pickSubscriptionFile);
+        Ui.click(app, R.id.quickBackup, app::promptBackup);
+        Ui.click(app, R.id.weekCard, () -> app.showPage(2));
         Gestures.press(app.findViewById(R.id.pauseButton));
     }
 
@@ -63,6 +71,12 @@ final class HomeScreen {
         });
 
         today(all, today);
+        ActivityStats week = ActivityStats.of(ActivityLog.parse(store.history()), today.minusDays(6), 7);
+        number(R.id.homeSent, week.sent);
+        number(R.id.homeFailed, week.failed);
+        number(R.id.homePlanned, Plan.between(active, Instant.now(), today, today.plusDays(6), store.quietDays(), store::reservedDate).size());
+        preview(soonest != null ? soonest.reminder : all.isEmpty() ? null : all.get(0), today);
+        renewals(today);
         upcoming(all, slots, today);
 
         TextView health = app.findViewById(R.id.healthValue);
@@ -136,5 +150,45 @@ final class HomeScreen {
             list.addView(row);
         }
         app.findViewById(R.id.upcomingEmpty).setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void number(int id, int value) { ((TextView) app.findViewById(id)).setText(String.valueOf(value)); }
+
+    /** The exact text the next send will carry. */
+    private void preview(Reminder r, LocalDate today) {
+        View card = app.findViewById(R.id.previewCard);
+        card.setVisibility(r == null ? View.GONE : View.VISIBLE);
+        if (r == null) return;
+        LocalDate day = soonest != null && soonest.reminder.id == r.id ? soonest.at.toLocalDate() : today;
+        String text = app.store.sign(MessageTemplate.render(r.messageFor(r.sentCount), day, r.endDate));
+        ((TextView) app.findViewById(R.id.previewText)).setText(text);
+        ((TextView) app.findViewById(R.id.previewInfo)).setText(r.bySms
+                ? app.getString(R.string.preview_info, r.title(), SmsBudget.parts(text)) : r.title() + " · " + app.channel(r));
+        card.setOnClickListener(v -> app.openDetail(r.id));
+    }
+
+    /** The three subscriptions that renew soonest. */
+    private void renewals(LocalDate today) {
+        List<Subscription> items = app.store.subscriptions();
+        java.math.BigDecimal monthly = java.math.BigDecimal.ZERO;
+        for (Subscription s : items) monthly = monthly.add(s.monthlyCost());
+        items.removeIf(s -> s.daysLeft(today) < 0);
+        items.sort(java.util.Comparator.comparingLong(s -> s.daysLeft(today)));
+        LinearLayout list = app.findViewById(R.id.renewalList);
+        list.removeAllViews();
+        for (Subscription s : items.subList(0, Math.min(3, items.size()))) {
+            View row = app.getLayoutInflater().inflate(R.layout.row_entry, list, false);
+            long left = s.daysLeft(today);
+            ((ImageView) row.findViewById(R.id.rowIcon)).setImageResource(R.drawable.ic_calendar);
+            ((TextView) row.findViewById(R.id.rowTitle)).setText(s.name);
+            ((TextView) row.findViewById(R.id.rowSubtitle)).setText((left == 0 ? app.getString(R.string.renews_today)
+                    : app.getString(R.string.renews_in, left)) + (s.amount.isEmpty() ? "" : " · " + s.amount));
+            row.setOnClickListener(v -> app.editSubscription(s));
+            list.addView(row);
+        }
+        TextView info = app.findViewById(R.id.renewalInfo);
+        info.setVisibility(items.isEmpty() || monthly.signum() > 0 ? View.VISIBLE : View.GONE);
+        info.setText(items.isEmpty() ? app.getString(R.string.renewals_empty) : app.getString(R.string.spend,
+                monthly.toPlainString(), monthly.multiply(java.math.BigDecimal.valueOf(12)).toPlainString()));
     }
 }

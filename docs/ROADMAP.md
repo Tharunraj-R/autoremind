@@ -54,6 +54,10 @@ A reminder assistant that is obvious at a glance, never sends twice by accident,
 
 - Visual redesign across the app, including Activity, Settings, the editor and dialogs: near-black surfaces, light ribbon, glass orb, logo, serif headings and new icons. Home ends at System Health; its former cards remain on Schedule, Activity and Settings.
 
+## Added in 5.5
+
+- Home cards return below the timeline; Reminder Detail shows the next send dates, facts and actions; Schedule shows a week summary.
+
 ## Next: prove it on real phones
 
 - Run a device checklist: reboot, Doze, dual SIM, permission revoked, delayed alarm, small screen and large font.
