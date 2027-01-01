@@ -318,4 +318,5 @@
     <string name="support_button_description">Buy Me a Coffee. உங்கள் உலாவியில் திறக்கும்.</string>
     <string name="support_caption">முற்றிலும் உங்கள் விருப்பம். எல்லா அம்சங்களும் இலவசமாகவே இருக்கும்.</string>
     <string name="support_no_browser">இணைப்பைத் திறக்க உலாவி எதுவும் இல்லை.</string>
+    <string name="update_none_published">வெளியிடப்பட்ட பதிப்பு எதுவும் இல்லாததால், புதுப்பிப்பைச் சரிபார்க்க முடியவில்லை.</string>
 </resources>

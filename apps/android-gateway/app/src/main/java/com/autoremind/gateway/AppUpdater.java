@@ -26,6 +26,9 @@ final class AppUpdater {
         final String tag, url;
         Release(String tag, String url) { this.tag = tag; this.url = url; }
     }
+    /** GitHub has no readable release: none is published, or the repository is missing or private. */
+    static final class NoReleaseException extends IOException { }
+
     private AppUpdater() { }
 
     static String installedVersion(Context context) {
@@ -36,11 +39,11 @@ final class AppUpdater {
         }
     }
 
-    /** The newer release, or null when the installed version is current or nothing is published. */
+    /** The newer release, or null when the installed version is current. */
     static Release findNewer(Context context) throws IOException, JSONException {
         HttpURLConnection connection = open("https://api.github.com/repos/" + UpdateRules.REPOSITORY + "/releases/latest");
         try {
-            if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND) return null;
+            if (connection.getResponseCode() == HttpURLConnection.HTTP_NOT_FOUND) throw new NoReleaseException();
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) throw new IOException("Unexpected response");
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             try (InputStream in = connection.getInputStream()) { copy(in, body); }

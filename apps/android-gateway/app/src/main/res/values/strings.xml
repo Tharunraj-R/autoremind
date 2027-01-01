@@ -321,4 +321,5 @@
     <string name="support_button_description">Buy Me a Coffee. Opens in your browser.</string>
     <string name="support_caption">Completely optional. All features remain free.</string>
     <string name="support_no_browser">No browser was found to open the link.</string>
+    <string name="update_none_published">No published release was found, so updates could not be checked.</string>
 </resources>

@@ -628,16 +628,17 @@ public final class MainActivity extends Activity {
         button.setText(R.string.checking_update);
         new Thread(() -> {
             AppUpdater.Release release = null;
-            boolean failed = false;
+            int problem = 0;
             try { release = AppUpdater.findNewer(this); }
-            catch (java.io.IOException | org.json.JSONException error) { failed = true; }
+            catch (AppUpdater.NoReleaseException none) { problem = R.string.update_none_published; }
+            catch (java.io.IOException | org.json.JSONException error) { problem = R.string.update_check_failed; }
             AppUpdater.Release found = release;
-            boolean error = failed;
+            int message = problem != 0 ? problem : R.string.up_to_date;
             runOnUiThread(() -> {
                 button.setEnabled(true);
                 button.setText(R.string.check_update);
                 if (isFinishing() || isDestroyed()) return;
-                if (found == null) Ui.toast(this, error ? R.string.update_check_failed : R.string.up_to_date);
+                if (found == null) Ui.toast(this, message);
                 else new AlertDialog.Builder(this).setTitle(R.string.update_available)
                         .setMessage(getString(R.string.update_prompt, found.tag.replace("android-v", "v")))
                         .setNegativeButton(android.R.string.cancel, null)
